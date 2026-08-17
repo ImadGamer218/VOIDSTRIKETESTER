@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VOIDSTRIKE — Juego Web</title>
+<meta name="description" content="VOIDSTRIKE — La ciudad te está observando. Juego de acción arcade.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#05040a">
+<meta name="background-color" content="#05040a">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="icon-512.png" sizes="512x512" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VOIDSTRIKE">
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05040a;color:#fff;font-family:Arial,Helvetica,sans-serif}
+input,textarea{-webkit-user-select:text;-moz-user-select:text;-ms-user-select:text;user-select:text}
+canvas{display:block;width:100%;height:100%;background:#05040a}
+#ui{position:fixed;inset:0;pointer-events:none;z-index:5}
+#userTopHud{position:absolute;top:22px;right:28px;display:flex;align-items:center;gap:10px;background:rgba(15,8,30,0.85);padding:6px 14px;border-radius:12px;border:1px solid #00eaff;box-shadow:0 0 15px #00eaff55;pointer-events:auto}
+#userTopAvatar{width:32px;height:32px;border-radius:50%;object-fit:cover;border:1px solid #fff}
+#userTopInfo{display:flex;flex-direction:column;font-size:12px;font-weight:bold;text-align:right}
+#userTopName{color:#00eaff}
+#userTopLevel{color:#ffd43b;font-size:10px}
+
+#levelHud{position:absolute;top:72px;left:50%;transform:translateX(-50%) scale(.6);font-size:25px;font-weight:900;letter-spacing:7px;color:#fff;text-shadow:0 0 12px #00eaff,0 0 32px #8c00ff;opacity:0;pointer-events:none;z-index:6}
+#levelHud.show{animation:levelReveal 1.8s ease forwards}
+@keyframes levelReveal{0%{opacity:0;transform:translateX(-50%) scale(.55);letter-spacing:15px}20%{opacity:1;transform:translateX(-50%) scale(1.2)}45%{transform:translateX(-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translateX(-50%) scale(1)}}
+#mobileControls{display:none;position:absolute;left:22px;bottom:35px;width:150px;height:150px;pointer-events:auto}
+#joystick{width:150px;height:150px;border:2px solid #ffffff55;background:#ffffff12;border-radius:50%;box-shadow:0 0 30px #7b00ff55;position:relative;touch-action:none}
+#stick{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:#8c00ffbb;border:2px solid #fff8;box-shadow:0 0 25px #a000ff;touch-action:none}
+@media (max-width:700px){
+ .logo{top:14px;left:15px;font-size:17px;letter-spacing:3px}
+ .stats{top:55px;right:15px;font-size:11px}
+ .bar{width:110px;height:8px}
+ .tip{display:none}
+ #mobileControls{display:block}
+ #userTopHud{top:14px;right:15px;padding:4px 8px;gap:6px}
+ #userTopAvatar{width:24px;height:24px}
+ #userTopInfo{font-size:10px}
+ #userTopLevel{font-size:8px}
+}
+.logo{position:absolute;top:22px;left:28px;font-weight:900;letter-spacing:5px;font-size:24px;text-shadow:0 0 18px #8c00ff}
+.stats{position:absolute;top:70px;right:28px;text-align:right;font-weight:bold;letter-spacing:2px}
+.bar{width:190px;height:12px;border:1px solid #ffffff55;background:#ffffff12;margin-top:6px}
+.fill{height:100%;width:100%;background:linear-gradient(90deg,#ff1744,#ff7a00);box-shadow:0 0 12px #ff1744}
+#start,#gameover{position:absolute;inset:0;display:flex;z-index:10;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle,#190b2d99,#020106e8 70%);pointer-events:auto}
+#pauseMenu{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:radial-gradient(circle,#30004dcc,#020006f2 72%);backdrop-filter:blur(8px);pointer-events:auto;z-index:20;animation:fadeIn .25s ease}
+.pauseBox{position:relative;width:min(520px,90vw);padding:42px 35px;text-align:center;border:1px solid #bd45ff66;background:linear-gradient(145deg,#160520ee,#050208f2);box-shadow:0 0 70px #8c00ff44, inset 0 0 45px #8c00ff12;animation:pauseIn .4s cubic-bezier(.2,.9,.2,1);max-height:90vh;overflow-y:auto}
+.pauseBox:before,.pauseBox:after{content:"";position:absolute;width:35px;height:35px;border-color:#d85cff;border-style:solid}
+.pauseBox:before{left:-2px;top:-2px;border-width:2px 0 0 2px}.pauseBox:after{right:-2px;bottom:-2px;border-width:0 2px 2px 0}
+.pauseGlitch{font-size:11px;letter-spacing:6px;color:#00eaff;animation:flicker 1.7s infinite}
+.pauseBox h2{font-size:58px;margin:8px 0 28px;letter-spacing:9px;text-shadow:0 0 18px #b000ff,0 0 45px #7000ff}
+.pauseButtons{display:flex;flex-direction:column;gap:12px}
+.pauseButtons button{width:100%}
+#settingsPanel,#controlsPanel,#languagePanel,#soundsPanel,#skinsPausePanel,#accountPanel,#friendsPanel,#chatPanel,#confirmModal{display:none;text-align:left;animation:panelIn .3s ease}
+#settingsPanel button,#languagePanel button,#soundsPanel button,#skinsPausePanel button,#accountPanel button,#friendsPanel button{width:100%;margin-bottom:10px}
+#controlsPanel h3,#settingsPanel h3,#languagePanel h3,#soundsPanel h3,#skinsPausePanel h3,#accountPanel h3,#friendsPanel h3,#chatPanel h3,#confirmModal h3{text-align:center;letter-spacing:5px;color:#00eaff;margin-top:0}
+.controlRow,.soundRow{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff18;padding:13px 4px;color:#aaa}
+.controlRow b,.soundRow span{color:#fff;letter-spacing:2px;text-shadow:0 0 8px #9d00ff}
+.soundRow input[type="range"]{width:130px;accent-color:#00eaff;cursor:pointer}
+.inputGroup{display:flex;flex-direction:column;gap:8px;margin-bottom:15px}
+.inputGroup label{font-size:12px;color:#00eaff;letter-spacing:1px}
+.inputGroup input{padding:12px;border-radius:8px;border:1px solid #8c00ff;background:#090414;color:#fff;font-size:14px;outline:none}
+.inputGroup input:focus{border-color:#00eaff;box-shadow:0 0 10px #00eaffaa}
+
+#backControls,#backSettings,#backLanguage,#backSounds,#backSkinsPause,#backAccount,#backFriends,#backChat{margin-top:20px;width:100%}
+.mobileOnly{display:flex}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pauseIn{from{transform:scale(.8) translateY(30px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+@keyframes panelIn{from{transform:translateX(25px);opacity:0}to{transform:translateX(0);opacity:1}}
+.accountFriendsBtn{position:relative;overflow:hidden;background:linear-gradient(90deg,#5d0a9e,#00a8ff,#5d0a9e);background-size:200% 100%;animation:friendsGradient 2.8s linear infinite, friendsPulse 2s ease-in-out infinite;transition:.25s}
+.accountFriendsBtn:before{content:"";position:absolute;top:-50%;left:-30%;width:25%;height:200%;background:#ffffff55;transform:rotate(20deg);animation:friendsShine 2.4s linear infinite;pointer-events:none}
+.accountFriendsBtn:hover{transform:scale(1.04) translateY(-2px);box-shadow:0 0 30px #00eaff99}
+#accountPanel,#friendsPanel,#chatPanel,#friendsSettingsPanel{animation:panelIn .35s cubic-bezier(.2,.9,.2,1)}
+#friendsList>div{animation:friendRowIn .35s ease both}
+@keyframes friendsGradient{from{background-position:0% 50%}to{background-position:200% 50%}}
+@keyframes friendsPulse{0%,100%{box-shadow:0 0 12px #8c00ff44}50%{box-shadow:0 0 28px #00eaff88}}
+@keyframes friendsShine{0%{left:-35%;opacity:0}15%{opacity:1}45%,100%{left:125%;opacity:0}}
+@keyframes friendRowIn{from{opacity:0;transform:translateX(18px) scale(.98)}to{opacity:1;transform:none}}
+
+@keyframes flicker{0%,92%,100%{opacity:1}94%{opacity:.35}96%{opacity:.8}}
+@media(max-width:700px){.pauseBox{padding:30px 22px}.pauseBox h2{font-size:42px}.mobileOnly{display:flex}}
+h1{font-size:clamp(48px,9vw,110px);margin:0;letter-spacing:12px;text-align:center;text-shadow:0 0 15px #a000ff,0 0 50px #6a00ff}
+.sub{color:#c9b9d9;letter-spacing:5px;margin:12px 0 30px;text-align:center}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;border:1px solid #d45cff;background:#5d0a9e;color:#fff;padding:15px 35px;font-size:17px;font-weight:900;letter-spacing:3px;cursor:pointer;box-shadow:0 0 25px #7b00ff66;transition:.2s}
+button:hover{transform:scale(1.06);background:#8500db;box-shadow:0 0 35px #b300ff}
+button:disabled{opacity:0.5;cursor:not-allowed;transform:none!important}
+#gameover{display:none}
+.tip{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:2px;color:#aaa;text-align:center}
+kbd{border:1px solid #777;padding:3px 7px;background:#15131b}
+
+#introScreen{
+  position:fixed;inset:0;z-index:9999;background:#020108;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+  font-family:inherit;pointer-events:auto;
+  animation:introAutoHide 6.1s ease forwards;
+}
+@keyframes introAutoHide{
+  0%,88%{opacity:1;visibility:visible;pointer-events:auto}
+  100%{opacity:0;visibility:hidden;pointer-events:none}
+}
+.introVignette{position:absolute;inset:-20%;background:
+ radial-gradient(circle at 50% 50%,rgba(0,238,255,.10),transparent 35%),
+ radial-gradient(circle at 50% 50%,rgba(132,0,255,.12),transparent 55%);
+ animation:introPulse 2.5s ease-in-out infinite alternate}
+.introStars{position:absolute;inset:0;background-image:
+ radial-gradient(circle,rgba(255,255,255,.8) 1px,transparent 1px);
+ background-size:47px 47px;opacity:.28;animation:starDrift 8s linear infinite}
+.introPresent{
+ position:relative;text-align:center;opacity:0;transform:scale(.65);
+ animation:introPresent 2.6s cubic-bezier(.16,1,.3,1) .35s forwards;
+}
+.introPresent .creator{font-size:clamp(30px,6vw,72px);font-weight:1000;letter-spacing:8px;
+ color:#fff;text-shadow:0 0 10px #00eaff,0 0 35px #8c00ff}
+.introPresent .presents{margin-top:18px;font-size:clamp(15px,2.5vw,28px);letter-spacing:12px;
+ color:#8ff7ff;text-shadow:0 0 16px #00eaff}
+.introTitle{
+ position:absolute;text-align:center;opacity:0;transform:scale(1.5);
+ animation:introTitle 2.7s cubic-bezier(.16,1,.3,1) 2.7s forwards;
+}
+.introTitle .neon{font-size:clamp(48px,11vw,145px);font-weight:1000;letter-spacing:10px;color:#fff;
+ text-shadow:0 0 8px #fff,0 0 25px #00eaff,0 0 70px #8c00ff,0 0 110px #ff00aa}
+.introTitle .sub{margin-top:12px;font-size:clamp(11px,2vw,22px);letter-spacing:9px;color:#b9c8ff}
+@keyframes introPresent{0%{opacity:0;transform:scale(.65);filter:blur(14px)}25%{opacity:1;filter:blur(0)}75%{opacity:1}100%{opacity:0;transform:scale(1.12);filter:blur(5px)}}
+@keyframes introTitle{0%{opacity:0;transform:scale(1.5);filter:blur(18px)}22%{opacity:1;filter:blur(0)}72%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.92);filter:blur(5px)}}
+@keyframes introPulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+@keyframes starDrift{from{transform:translate(0,0)}to{transform:translate(-47px,47px)}}
+#introScreen.hide{animation:introOut .8s ease forwards;pointer-events:none}
+@keyframes introOut{to{opacity:0;visibility:hidden}}
+#mobileFire{
+ display:none;position:absolute;right:28px;bottom:42px;width:92px;height:92px;border-radius:50%;
+ z-index:40;border:2px solid rgba(255,190,0,.85);background:radial-gradient(circle,#ffcf35 0%,#ff6900 45%,#5a0800 100%);
+ box-shadow:0 0 18px #ff8c00,0 0 45px rgba(255,60,0,.55);
+ color:#fff;font-weight:1000;font-size:14px;letter-spacing:1px;text-shadow:0 2px 4px #000;
+ touch-action:none;user-select:none;-webkit-user-select:none
+}
+#mobileFire:active{transform:scale(.9);box-shadow:0 0 8px #ff8c00}
+#mobileSprint{
+ display:none;position:absolute;right:135px;bottom:42px;width:75px;height:75px;border-radius:50%;
+ z-index:40;border:2px solid rgba(0,234,255,.85);background:radial-gradient(circle,#00eaff 0%,#0055ff 50%,#001133 100%);
+ box-shadow:0 0 18px #00eaff,0 0 35px rgba(0,234,255,.55);
+ color:#fff;font-weight:1000;font-size:12px;letter-spacing:1px;text-shadow:0 2px 4px #000;
+ touch-action:none;user-select:none;-webkit-user-select:none
+}
+#mobileSprint:active,#mobileSprint.activeSprint{transform:scale(.9);box-shadow:0 0 25px #00eaff;background:#00ffff}
+@media(max-width:700px),(pointer:coarse){#mobileFire,#mobileSprint{display:none}}
+#mobileFire.active,#mobileSprint.active{display:block!important}
+
+#coinHud{position:absolute;top:22px;left:50%;transform:translateX(-50%);z-index:8;padding:8px 18px;border:1px solid #ffd43b;border-radius:12px;background:#090612cc;box-shadow:0 0 18px #ffb30055;color:#ffd43b;font-weight:1000;letter-spacing:2px;pointer-events:none;display:flex;gap:15px;align-items:center}
+#coinHud.bump{animation:coinBump .3s ease}
+.gemText{color:#00eaff;text-shadow:0 0 10px #00eaff}
+@keyframes coinBump{50%{transform:scale(1.2);filter:brightness(1.7)}}
+.coinFloat,.gemFloat{position:fixed;z-index:100;font-weight:1000;pointer-events:none;animation:coinFloat 1s ease forwards}
+.coinFloat{color:#ffd43b;text-shadow:0 0 12px #ff8c00}
+.gemFloat{color:#00eaff;text-shadow:0 0 12px #00eaff}
+@keyframes coinFloat{0%{opacity:0;transform:translateY(8px) scale(.7)}20%{opacity:1}100%{opacity:0;transform:translateY(-45px) scale(1.1)}}
+@media(max-width:700px){#coinHud{top:14px;left:50%;transform:translateX(-50%);font-size:11px;padding:4px 8px;gap:8px}}
+
+#shopOverlay{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:#02000deF;backdrop-filter:blur(12px)}
+#shopOverlay.open{display:flex;animation:shopIn .35s ease}
+@keyframes shopIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+.shopBox{width:min(900px,95vw);max-height:88vh;overflow:auto;padding:24px;border:1px solid #b83cff;border-radius:22px;background:linear-gradient(145deg,#180522,#05020d);box-shadow:0 0 55px #7800ff66;color:#fff}
+.shopTitle{text-align:center;font-size:clamp(34px,7vw,60px);font-weight:1000;letter-spacing:7px;text-shadow:0 0 15px #00eaff,0 0 40px #8c00ff}
+.shopCoins{text-align:center;color:#ffd43b;font-size:20px;font-weight:1000;margin:7px 0 15px;display:flex;justify-content:center;gap:20px}
+.shopTabs{display:flex;justify-content:center;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.shopTabs button{padding:10px 20px;font-size:14px;border-radius:10px;background:#1a052e;border:1px solid #8c00ff}
+.shopTabs button.active{background:#8500db;box-shadow:0 0 15px #b300ff}
+.shopGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
+.shopCard{padding:16px;border:1px solid #792fff88;border-radius:17px;background:#090511dd;transition:.25s;display:flex;flex-direction:column;justify-content:space-between;align-items:center;animation:cardPulse 3s infinite alternate}
+@keyframes cardPulse{0%{box-shadow:0 0 10px #8c00ff22}100%{box-shadow:0 0 25px #00eaff44}}
+.shopCard:hover{transform:translateY(-4px);box-shadow:0 0 35px #8c00ff88}
+.shopIcon{text-align:center;font-size:50px;filter:drop-shadow(0 0 13px #ff8c00);animation:iconFloat 2s ease-in-out infinite alternate}
+@keyframes iconFloat{from{transform:translateY(0)}to{transform:translateY(-6px)}}
+.shopCard h3{text-align:center;margin:7px 0}.shopCard p{text-align:center;color:#adb8d5;min-height:38px;font-size:13px}
+.shopBuy,.shopEquip{width:100%;padding:11px;border:0;border-radius:10px;color:#fff;font-weight:1000;cursor:pointer;margin-top:10px;transition:.2s}
+.shopBuy.common{background:linear-gradient(90deg,#007cff,#00eaff)}
+.shopBuy.legendary{background:linear-gradient(90deg,#ff6500,#ffc400,#ff6500);box-shadow:0 0 22px #ff8c0070}
+.shopBuy.plasma{background:linear-gradient(90deg,#a000ff,#00eaff);box-shadow:0 0 22px #00eaff70}
+.shopBuy.vacio{background:linear-gradient(90deg,#000000,#ff0033);border:1px solid #ff0033;box-shadow:0 0 22px #ff003370}
+.shopBuy.multicolor{background:linear-gradient(90deg,#ff0000,#00ff00,#0000ff,#ff00ff);box-shadow:0 0 22px #ffffff70}
+.shopBuy.gem{background:linear-gradient(90deg,#00eaff,#0055ff);box-shadow:0 0 20px #00eaff70}
+.shopEquip.equipped{background:#00b894;color:#fff;cursor:default;box-shadow:0 0 15px #00b89488}
+.shopEquip.unequipped{background:#2d3436;color:#dfe6e9}
+.shopEquip.unequipped:hover{background:#8500db;color:#fff}
+#shopClose{display:block;margin:18px auto 0}
+#purchaseConfirm{position:fixed;inset:0;z-index:1100;display:none;align-items:center;justify-content:center;padding:20px;background:#000c}
+#purchaseConfirm.open{display:flex}
+.confirmBox{width:min(430px,90vw);padding:24px;text-align:center;border:1px solid #ff9d00;border-radius:18px;background:#08040d;box-shadow:0 0 45px #ff720055}
+.confirmBtns{display:flex;gap:12px;justify-content:center;margin-top:20px}
+.confirmBtns button{padding:12px 20px;border-radius:10px}
+#confirmYes{background:#ff7200}.confirmCancel{background:#292638}
+.muteBtn{width:100%;padding:14px;margin-bottom:15px;background:#e74c3c;border:1px solid #ff6b6b;border-radius:10px;font-weight:900}
+.muteBtn.muted{background:#2ecc71;border-color:#58d68d}
+@media(max-width:700px){.shopGrid{grid-template-columns:1fr}.shopBox{padding:16px}}
+
+#installBtn{display:none;position:fixed;top:18px;right:18px;z-index:50;padding:10px 18px;font-size:13px;letter-spacing:2px;border-radius:10px;background:linear-gradient(90deg,#00eaff,#8c00ff);border:1px solid #ffffff55;box-shadow:0 0 20px #00eaff66;align-items:center;gap:8px}
+#installBtn.show{display:flex}
+@media(max-width:700px){#installBtn{top:auto;bottom:130px;right:14px;padding:9px 14px;font-size:11px}}
+#iosInstallTip{display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;max-width:min(92vw,420px);padding:12px 16px;font-size:12px;line-height:1.5;letter-spacing:.5px;text-align:center;color:#e8e0ff;background:#120522ee;border:1px solid #8c00ff88;border-radius:12px;box-shadow:0 0 25px #8c00ff55}
+#iosInstallTip.show{display:block}
+#iosInstallTip b{color:#00eaff}
+#iosInstallClose{position:absolute;top:2px;right:8px;background:none;border:0;box-shadow:none;padding:2px 6px;font-size:14px;color:#aaa}
+#iosInstallClose:hover{transform:none;background:none;color:#fff}
+
+#friendNotification{
+  display:none;position:fixed;top:15px;left:15px;z-index:9999;
+  background:linear-gradient(135deg,#090414,#200040);
+  border:2px solid #00eaff;border-radius:12px;padding:12px 18px;
+  box-shadow:0 0 20px #00eaffaa;cursor:pointer;animation:slideIn .3s ease;
+}
+@keyframes slideIn{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+
+.profileHeader{display:flex;align-items:center;gap:20px;margin-bottom:20px;background:rgba(255,255,255,0.05);padding:15px;border-radius:12px}
+.avatarContainer{position:relative;width:70px;height:70px}
+.avatarContainer img, .avatarContainer svg{width:70px;height:70px;border-radius:50%;object-fit:cover;border:2px solid #00eaff;background:#000}
+.avatarUploadBtn{position:absolute;bottom:-5px;right:-5px;background:#8c00ff;border:none;border-radius:50%;width:26px;height:26px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+
+.indexGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px;margin-top:10px}
+.indexCard{background:rgba(0,0,0,0.5);border:1px solid #ffffff22;border-radius:8px;padding:8px;text-align:center;font-size:11px}
+.indexCard span{display:block;margin-top:4px;font-weight:bold}
+
+.chatMessages{height:180px;overflow-y:auto;background:rgba(0,0,0,0.4);border:1px solid #8c00ff88;border-radius:8px;padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.chatMsg{background:#1a052e;padding:6px 10px;border-radius:8px;max-width:80%;font-size:13px;word-break:break-word;animation:fadeIn .2s ease}
+.chatMsg.me{align-self:flex-end;background:#8500db;color:#fff}
+.chatMsg.system{align-self:center;background:#e74c3c;color:#fff;font-size:11px;font-weight:bold;text-align:center;max-width:95%}
+
+.switchRow{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:14px;color:#ddd}
+.switchRow input[type="checkbox"]{width:20px;height:20px;accent-color:#00eaff;cursor:pointer}
+.chatHeaderBtns{display:flex;gap:6px;margin-bottom:10px}
+.chatHeaderBtns button{padding:6px 10px;font-size:11px;flex:1}
+@keyframes authPop{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.authFeedback{box-shadow:0 0 18px rgba(0,234,255,.18);border:1px solid rgba(0,234,255,.35)}
+.authFeedback.nameInUse,.authFeedback.accountNotFound,.authFeedback.wrongPassword,.authFeedback.fillFields{color:#ff6b6b;background:rgba(255,23,68,.10)}
+.authFeedback.loginOk,.authFeedback.registerOk{color:#2ecc71;background:rgba(46,204,113,.10)}
+#accountPanel{animation:authPop .35s ease both}
+</style>
+</head>
+<body>
+<div id="introScreen">
+  <div class="introVignette"></div>
+  <div class="introStars"></div>
+  <div class="introPresent">
+    <div class="creator">ImadGamer14</div>
+    <div class="presents" id="introPresentsText">PRESENTA</div>
+  </div>
+  <div class="introTitle">
+    <div class="neon">VOIDSTRIKE</div>
+    <div class="sub" id="introSubText">LA CIUDAD TE ESTÁ OBSERVANDO</div>
+  </div>
+</div>
+
+<div id="friendNotification">
+  <div style="font-size:10px;color:#00eaff" id="notifHeader">NOTIFICACIÓN</div>
+  <div id="notifText" style="font-weight:bold;font-size:13px;margin-top:2px">Notificación recibida</div>
+</div>
+
+<canvas id="c"></canvas>
+<button id="installBtn">⬇ INSTALAR APP</button>
+<div id="iosInstallTip">
+  <button id="iosInstallClose">✕</button>
+  <span id="iosInstallText">Instala VOIDSTRIKE: toca <b>Compartir</b> ⬆️ y luego <b>"Añadir a pantalla de inicio"</b>.</span>
+</div>
+<div id="ui">
+  <div id="coinHud">
+    <div>🪙 <span id="coins">0</span></div>
+    <div class="gemText">💎 <span id="gems">0</span></div>
+  </div>
+  <div id="userTopHud" style="display:none;">
+    <div id="userTopAvatarBox"></div>
+    <div id="userTopInfo">
+      <span id="userTopName">Usuario</span>
+      <span id="userTopLevel">NIVEL 1</span>
+    </div>
+  </div>
+  <div class="logo">VOIDSTRIKE</div>
+  <div id="levelHud"><span id="levelLabel">NIVEL</span> <span id="level">1</span></div>
+  <div class="stats">
+    SCORE <span id="score">0</span><br>
+    ENERGY
+    <div class="bar"><div class="fill" id="energy"></div></div>
+  </div>
+  <div class="tip"><kbd>WASD</kbd> / <kbd>FLECHAS</kbd> MOVER · RECOGE ORBES · SOBREVIVE</div>
+<div id="mobileControls">
+  <div id="joystick"><div id="stick"></div></div>
+</div>
+</div>
+
+<button id="mobileFire">💣 DISPARAR</button>
+<button id="mobileSprint">⚡ SPRINT</button>
+
+<div id="start">
+  <h1>VOID<br>STRIKE</h1>
+  <div class="sub">LA CIUDAD TE ESTÁ OBSERVANDO</div>
+  <button id="play">ENTRAR EN LA OSCURIDAD</button>
+</div>
+<div id="pauseMenu">
+  <div class="pauseBox">
+    <div class="pauseGlitch">SYSTEM PAUSED</div>
+    <h2>PAUSA</h2>
+    <div class="pauseButtons">
+      <button id="resume">CONTINUAR</button>
+      <button id="onlineBtn" style="opacity:0.6;cursor:not-allowed;">🌐 MODO ONLINE (BLOQUEADO)</button>
+      <button id="accountBtn">👤 CUENTA</button>
+      <button id="settingsBtn">⚙️ CONFIGURACIÓN</button>
+      <button id="shopButton">🛒 TIENDA</button>
+      <button id="skinsPauseBtn">🎨 SKINS Y BIBLIOTECA</button>
+    </div>
+    
+    <!-- PANEL DE CUENTA -->
+    <div id="accountPanel">
+      <h3 id="accountTitle">CUENTA</h3>
+      <div id="accountAuthBox">
+        <div class="inputGroup">
+          <label id="lblUser">USUARIO</label>
+          <input type="text" id="authUsername" placeholder="Tu usuario...">
+        </div>
+        <div class="inputGroup">
+          <label id="lblPass">CONTRASEÑA</label>
+          <input type="password" id="authPassword" placeholder="Tu contraseña...">
+        </div>
+        <button id="btnLogin">INICIAR SESIÓN</button>
+        <button id="btnRegister" style="background:#00a8ff">REGISTRARSE</button>
+      </div>
+      <div id="accountProfileBox" style="display:none;">
+        <div class="profileHeader">
+          <div class="avatarContainer">
+            <div id="profileAvatarDisplay"></div>
+            <button class="avatarUploadBtn" id="btnChangeAvatar">📷</button>
+            <input type="file" id="avatarFileInput" accept="image/*" style="display:none">
+          </div>
+          <div>
+            <div id="profileUsernameDisplay" style="font-size:20px;font-weight:bold;color:#00eaff">Usuario</div>
+            <div id="profileLevelDisplay" style="color:#ffd43b;font-weight:bold;font-size:14px">RECORD NIVEL: 1</div>
+            <div id="lblAutoSave" style="font-size:10px;color:#2ecc71;margin-top:2px">✓ AUTO GUARDADO ACTIVO</div>
+          </div>
+        </div>
+        <button id="accountFriendsBtn" class="accountFriendsBtn">👥 AMIGOS</button>
+        <button id="btnEditUsername" style="font-size:13px;padding:8px">✏️ CAMBIAR USUARIO (GRATIS)</button>
+        <button id="btnShowLeaderboard" style="font-size:13px;padding:8px;background:#f39c12">🏆 EL MÁS PRO DEL JUEGO</button>
+        <div style="margin-top:15px;">
+          <h4 id="lblRivalsTitle" style="margin:5px 0;color:#00eaff;font-size:14px">ÍNDICE DE RIVALES DESCUBIERTOS</h4>
+          <div class="indexGrid" id="rivalIndexGrid"></div>
+        </div>
+        <button id="btnLogout" style="background:#e74c3c;margin-top:15px">CERRAR SESIÓN</button>
+      </div>
+      <button id="backAccount">VOLVER</button>
+    </div>
+
+    <!-- PANEL DE AMIGOS -->
+    <div id="friendsPanel">
+      <h3 id="friendsTitle">AMIGOS</h3>
+      <div id="friendsMustAuth" style="text-align:center;color:#aaa;margin-bottom:15px">Debes iniciar sesión para usar la sección de Amigos.</div>
+      <div id="friendsContent" style="display:none">
+        <div class="inputGroup">
+          <label id="lblAddFriend">AÑADIR AMIGO POR USUARIO</label>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="friendSearchInput" placeholder="Usuario exacto..." style="flex:1">
+            <button id="btnSendFriendReq" style="padding:10px 15px;font-size:12px">ENVIAR</button>
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <h4 id="lblFriendsList" style="margin:5px 0;color:#00eaff;font-size:13px">LISTA DE AMIGOS</h4>
+          <div id="friendsList" style="display:flex;flex-direction:column;gap:8px;max-height:120px;overflow-y:auto"></div>
+        </div>
+        <button id="btnGroups" disabled style="opacity:0.6">👨‍👩‍👧‍👦 CREAR GRUPOS (BLOQUEADO)</button>
+      </div>
+      <button id="backFriends">VOLVER</button>
+    </div>
+
+    <!-- PANEL DE CHAT -->
+    <div id="chatPanel">
+      <h3 id="chatWithTitle">CHAT</h3>
+      <div class="chatHeaderBtns">
+        <button id="btnToggleDM" style="background:#00a8ff">🙈 QUITAR MD</button>
+        <button id="btnDeleteFriend" style="background:#f39c12">🗑️ BORRAR AMIGO</button>
+        <button id="btnBlockFriend" style="background:#e74c3c">🚫 BLOQUEAR</button>
+      </div>
+      <div class="chatMessages" id="chatMessagesBox"></div>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="chatInput" placeholder="Escribe un mensaje..." style="flex:1;padding:10px;border-radius:8px;border:1px solid #8c00ff;background:#090414;color:#fff">
+        <button id="btnSendChat" style="padding:10px 15px;font-size:12px">ENVIAR</button>
+      </div>
+      <button id="backChat">VOLVER A AMIGOS</button>
+    </div>
+
+    <!-- MODAL CONFIRMACION DENTRO DEL MENU -->
+    <div id="confirmModal">
+      <h3 id="confirmModalTitle">¿ESTÁS SEGURO?</h3>
+      <p id="confirmModalText" style="text-align:center;color:#ddd;margin:15px 0;font-size:14px"></p>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button id="btnConfirmYes" style="background:#e74c3c;flex:1">SÍ</button>
+        <button id="btnConfirmNo" style="background:#2ecc71;flex:1">NO</button>
+      </div>
+    </div>
+
+    <div id="skinsPausePanel">
+      <h3>SKINS / BIBLIOTECA</h3>
+      <p id="skinsPauseDesc" style="text-align:center;color:#aaa;margin-bottom:15px;font-size:14px">Administra tus skins de nave, bombas y velocidades compradas.</p>
+      <button id="btnGoToSkinsShop">🎨 SKINS DE NAVE</button>
+      <button id="btnGoToBombsShop">💣 BIBLIOTECA DE BOMBAS</button>
+      <button id="btnGoToSpeedShop">⚡ BIBLIOTECA DE VELOCIDAD</button>
+      <button id="backSkinsPause">VOLVER</button>
+    </div>
+    <div id="settingsPanel">
+      <h3>CONFIGURACIÓN</h3>
+      <button id="controlsBtn">CONTROLES</button>
+      <button id="languageBtn">IDIOMA</button>
+      <button id="soundsBtn">🔊 SONIDOS</button>
+      <button id="settingsFriendsBtn">👥 CONFIGURACIÓN AMIGOS</button>
+      <button id="backSettings">VOLVER</button>
+    </div>
+    <div id="soundsPanel">
+      <h3>SONIDOS</h3>
+      <button id="btnToggleMute" class="muteBtn">🔇 DESACTIVAR TODOS LOS SONIDOS</button>
+      <div class="soundRow"><span id="lblVolIntro">Música Intro</span><input type="range" id="volIntro" min="0" max="1" step="0.05" value="0.7"></div>
+      <div class="soundRow"><span id="lblVolMusic">Música Juego</span><input type="range" id="volMusic" min="0" max="1" step="0.05" value="0.5"></div>
+      <div class="soundRow"><span id="lblVolSfx">Efectos (SFX)</span><input type="range" id="volSfx" min="0" max="1" step="0.05" value="0.8"></div>
+      <div class="soundRow"><span id="lblVolExplosion">Explosiones</span><input type="range" id="volExplosion" min="0" max="1" step="0.05" value="0.9"></div>
+      <button id="backSounds">VOLVER</button>
+    </div>
+    <div id="languagePanel">
+      <h3>IDIOMA</h3>
+      <button id="btnEs">🇪🇸 ESPAÑOL</button>
+      <button id="btnEn">🇬🇧 ENGLISH</button>
+      <button id="btnZh">🇨🇳 CHINO</button>
+      <button id="btnJa">🇯🇵 JAPONES</button>
+      <button id="btnEsLat">🇲🇽 ESPAÑOL LATINOAMERICANO</button>
+      <button id="btnAr">🇸🇦 ARABE</button>
+      <button id="btnFr">🇫🇷 FRANCES</button>
+      <button id="btnRu">🇷🇺 RUSO</button>
+      <button id="backLanguage">VOLVER</button>
+    </div>
+    <div id="controlsPanel">
+      <h3>CONTROLES</h3>
+      <div class="controlRow"><b>W A S D</b><span>Mover la nave</span></div>
+      <div class="controlRow"><b>↑ ↓ ← →</b><span>Mover la nave</span></div>
+      <div class="controlRow"><b>CLIC IZQUIERDO</b><span>Disparar bomba</span></div>
+      <div class="controlRow"><b>ESC</b><span>Abrir / cerrar pausa</span></div>
+      <div class="controlRow mobileOnly"><b>BOTÓN SPRINT</b><span>Correr más rápido en Móvil</span></div>
+      <button id="backControls">VOLVER</button>
+    </div>
+    <!-- CONFIGURACION AMIGOS -->
+    <div id="friendsSettingsPanel" style="display:none">
+      <h3 id="lblFriendsSettingsTitle">CONFIGURACIÓN AMIGOS</h3>
+      <div class="switchRow">
+        <span id="lblNotifSwitch">NOTIFICACIONES SOLICITUDES</span>
+        <input type="checkbox" id="chkNotifs" checked>
+      </div>
+      <div class="switchRow">
+        <span id="lblMsgSwitch">PERMITIR MENSAJES</span>
+        <input type="checkbox" id="chkMessages" checked>
+      </div>
+      <div class="switchRow">
+        <span id="lblMuteMsgSwitch">SILENCIAR MENSAJES</span>
+        <input type="checkbox" id="chkMuteMessages">
+      </div>
+      <button id="backFriendsSettings">VOLVER</button>
+    </div>
+  </div>
+</div>
+
+<div id="shopOverlay">
+  <div class="shopBox">
+    <div class="shopTitle">TIENDA</div>
+    <div class="shopCoins">
+      🪙 <span id="shopCoins">0</span>
+      💎 <span id="shopGems">0</span>
+    </div>
+    <div class="shopTabs">
+      <button id="tabBombs" class="active">💣 BOMBAS</button>
+      <button id="tabSkins">🎨 SKINS NAVE</button>
+      <button id="tabSpeed">⚡ BIBLIOTECA VELOCIDAD</button>
+    </div>
+    <div class="shopGrid" id="shopGrid"></div>
+    <button id="shopClose">VOLVER</button>
+  </div>
+</div>
+
+<div id="purchaseConfirm">
+  <div class="confirmBox">
+    <h2>¿ESTÁS SEGURO?</h2>
+    <p id="confirmDesc">Vas a realizar esta compra.</p>
+    <div class="confirmBtns">
+      <button id="confirmYes">SÍ, COMPRAR</button>
+      <button id="confirmNo" class="confirmCancel">CANCELAR</button>
+    </div>
+  </div>
+</div>
+
+<div id="gameover">
+  <h1 style="font-size:clamp(42px,7vw,80px)">HAS CAÍDO</h1>
+  <div class="sub">PUNTUACIÓN: <span id="final">0</span></div>
+  <button id="again">VOLVER A INTENTAR</button>
+</div>
+
+<script>
+
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function initAudio() {
+  if (!audioCtx) audioCtx = new AudioContext();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+let isAllMuted = localStorage.getItem('v_allMuted') === 'true';
+
+const soundVols = {
+  intro: Number(localStorage.getItem('v_volIntro') || 0.7),
+  music: Number(localStorage.getItem('v_volMusic') || 0.5),
+  sfx: Number(localStorage.getItem('v_volSfx') || 0.8),
+  explosion: Number(localStorage.getItem('v_volExplosion') || 0.9)
+};
+
+function saveSoundVols() {
+  localStorage.setItem('v_volIntro', soundVols.intro);
+  localStorage.setItem('v_volMusic', soundVols.music);
+  localStorage.setItem('v_volSfx', soundVols.sfx);
+  localStorage.setItem('v_volExplosion', soundVols.explosion);
+  localStorage.setItem('v_allMuted', isAllMuted);
+}
+
+function playSynthSound(type) {
+  if (!audioCtx || isAllMuted) return;
+  const now = audioCtx.currentTime;
+  if (type === 'click') {
+    if (soundVols.sfx <= 0) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(800, now);
+    osc.frequency.exponentialRampToValueAtTime(400, now + 0.05);
+    gain.gain.setValueAtTime(soundVols.sfx * 0.2, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + 0.05);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.05);
+  } else if (type === 'shoot') {
+    if (soundVols.sfx <= 0) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(400, now);
+    osc.frequency.exponentialRampToValueAtTime(80, now + 0.12);
+    gain.gain.setValueAtTime(soundVols.sfx * 0.3, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + 0.12);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  } else if (type === 'explosion') {
+    if (soundVols.explosion <= 0) return;
+    const bufferSize = audioCtx.sampleRate * 0.3;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(800, now);
+    filter.frequency.linearRampToValueAtTime(50, now + 0.3);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(soundVols.explosion * 0.5, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noise.start(now);
+  } else if (type === 'orb') {
+    if (soundVols.sfx <= 0) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(523.25, now);
+    osc.frequency.setValueAtTime(659.25, now + 0.05);
+    gain.gain.setValueAtTime(soundVols.sfx * 0.25, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + 0.12);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  }
+}
+
+
+document.addEventListener('click', (e) => {
+  if (e.target.tagName === 'BUTTON' || e.target.closest('button')) {
+    playSynthSound('click');
+  }
+});
+
+
+let musicInterval = null;
+function startBgMusic() {
+  if (musicInterval) return;
+  let noteIndex = 0;
+  const notes = [110, 130.81, 146.83, 164.81];
+  musicInterval = setInterval(() => {
+    if (!running || paused || soundVols.music <= 0 || isAllMuted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(notes[noteIndex % notes.length], now);
+    gain.gain.setValueAtTime(soundVols.music * 0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.4);
+    noteIndex++;
+  }, 450);
+}
+
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+let W,H,dpr,keys={},running=false,score=0,energy=100,last=0,spawn=0;
+let player,enemies=[],orbs=[],particles=[],stars=[];
+let touchDX=0,touchDY=0,paused=false;
+let mobileSprintActive = false;
+
+
+let coins = Number(localStorage.getItem('voidstrikeCoins') || 0);
+let gems = Number(localStorage.getItem('voidstrikeGems') || 0);
+
+
+let ownedSkins = JSON.parse(localStorage.getItem('voidstrikeSkins') || '["morado"]');
+let activeSkin = localStorage.getItem('voidstrikeActiveSkin') || 'morado';
+
+
+let ownedBombs = JSON.parse(localStorage.getItem('voidstrikeBombs') || '["naranja"]');
+let activeBomb = localStorage.getItem('voidstrikeActiveBomb') || 'naranja';
+
+
+let ownedSpeeds = JSON.parse(localStorage.getItem('voidstrikeSpeeds') || '["morada"]');
+let activeSpeed = localStorage.getItem('voidstrikeActiveSpeed') || 'morada';
+
+
+let userAccount = JSON.parse(localStorage.getItem('voidstrikeAccount') || 'null');
+let voidstrikeAccounts = JSON.parse(localStorage.getItem('voidstrikeAccounts') || '{}');
+let userRecord = Number(localStorage.getItem('voidstrikeRecord') || 1);
+let nameChangeCount = Number(localStorage.getItem('voidstrikeNameChanges') || 0);
+
+let discoveredRivals = JSON.parse(localStorage.getItem('voidstrikeDiscoveredRivals') || '{"normal":true}');
+
+let friendsSettings = JSON.parse(localStorage.getItem('voidstrikeFriendsSettings') || '{"notifs":true,"messages":true,"mute":false}');
+let friendsList = JSON.parse(localStorage.getItem('voidstrikeFriends') || '["ImadGamer14"]');
+let blockedFriends = JSON.parse(localStorage.getItem('voidstrikeBlocked') || '[]');
+let hiddenDMs = JSON.parse(localStorage.getItem('voidstrikeHiddenDMs') || '[]');
+let activeChatFriend = null;
+let chatMessages = JSON.parse(localStorage.getItem('voidstrikeChats') || '{}');
+
+let level=1,levelKills=0,levelTarget=7,bombs=[],explosions=[];
+
+function getSpeedMult(speedName) {
+  switch(speedName) {
+    case 'rosa': return 1.25;
+    case 'azul': return 1.35;
+    case 'naranja': return 1.5;
+    case 'roja': return 2.2;
+    case 'verde': return 1.8;
+    default: return 1.0;
+  }
+}
+
+function saveEconomy(){
+  localStorage.setItem("voidstrikeCoins", String(coins));
+  localStorage.setItem("voidstrikeGems", String(gems));
+  localStorage.setItem("voidstrikeSkins", JSON.stringify(ownedSkins));
+  localStorage.setItem("voidstrikeActiveSkin", activeSkin);
+  localStorage.setItem("voidstrikeBombs", JSON.stringify(ownedBombs));
+  localStorage.setItem("voidstrikeActiveBomb", activeBomb);
+  localStorage.setItem("voidstrikeSpeeds", JSON.stringify(ownedSpeeds));
+  localStorage.setItem("voidstrikeActiveSpeed", activeSpeed);
+  localStorage.setItem("voidstrikeRecord", String(userRecord));
+  localStorage.setItem("voidstrikeDiscoveredRivals", JSON.stringify(discoveredRivals));
+  localStorage.setItem("voidstrikeFriendsSettings", JSON.stringify(friendsSettings));
+  localStorage.setItem("voidstrikeFriends", JSON.stringify(friendsList));
+  localStorage.setItem("voidstrikeBlocked", JSON.stringify(blockedFriends));
+  localStorage.setItem("voidstrikeHiddenDMs", JSON.stringify(hiddenDMs));
+  localStorage.setItem("voidstrikeChats", JSON.stringify(chatMessages));
+  if(userAccount){
+    userAccount.coins = coins;
+    userAccount.gems = gems;
+    userAccount.record = userRecord;
+    userAccount.ownedSkins = ownedSkins;
+    userAccount.activeSkin = activeSkin;
+    userAccount.ownedBombs = ownedBombs;
+    userAccount.activeBomb = activeBomb;
+    userAccount.ownedSpeeds = ownedSpeeds;
+    userAccount.activeSpeed = activeSpeed;
+    userAccount.discoveredRivals = discoveredRivals;
+    userAccount.friendsSettings = friendsSettings;
+    userAccount.friends = friendsList;
+    userAccount.blocked = blockedFriends;
+    userAccount.hiddenDMs = hiddenDMs;
+    userAccount.chats = chatMessages;
+    userAccount.nameChangeCount = nameChangeCount;
+    localStorage.setItem('voidstrikeAccount', JSON.stringify(userAccount));
+    voidstrikeAccounts[normalizeAccountName(userAccount.username)] = JSON.parse(JSON.stringify(userAccount));
+    localStorage.setItem('voidstrikeAccounts', JSON.stringify(voidstrikeAccounts));
+  }
+  updateUserTopHud();
+}
+
+const translations = {
+  "ESPAÑOL": {
+    presents: "PRESENTA", cityObserving: "LA CIUDAD TE ESTÁ OBSERVANDO", installApp: "⬇ INSTALAR APP",
+    iosInstall: "Instala VOIDSTRIKE: toca <b>Compartir</b> ⬆️ y luego <b>\"Añadir a pantalla de inicio\"</b>.",
+    pause: "PAUSA", resume: "CONTINUAR", settings: "⚙️ CONFIGURACIÓN", shop: "🛒 TIENDA",
+    skinsAndLib: "🎨 SKINS Y BIBLIOTECA", controls: "CONTROLES", language: "IDIOMA", sounds: "🔊 SONIDOS",
+    back: "VOLVER", system: "SISTEMA EN PAUSA", move: "Mover la nave", shoot: "Disparar bomba", pauseControl: "Abrir / cerrar pausa",
+    mobile: "Sprint en móvil", startButton: "ENTRAR EN LA OSCURIDAD", startSub: "LA CIUDAD TE ESTÁ OBSERVANDO",
+    tip: "MOVER · RECOGE ORBES · SOBREVIVE", fallen: "HAS CAÍDO", score: "PUNTUACIÓN", energy: "ENERGÍA", levelLabel: "NIVEL",
+    again: "VOLVER A INTENTAR", fireBtn: "💣 DISPARAR", sprintBtn: "⚡ SPRINT",
+    skinsPauseTitle: "SKINS / BIBLIOTECA", skinsPauseDesc: "Administra tus skins de nave, bombas y velocidades compradas.",
+    shipSkinsBtn: "🎨 SKINS DE NAVE", bombsLibBtn: "💣 BIBLIOTECA DE BOMBAS", speedLibBtn: "⚡ BIBLIOTECA DE VELOCIDAD",
+    muteOff: "🔇 DESACTIVAR TODOS LOS SONIDOS", muteOn: "🔊 ACTIVAR TODOS LOS SONIDOS",
+    introVol: "Música Intro", gameVol: "Música Juego", sfxVol: "Efectos (SFX)", explosionVol: "Explosiones",
+    shopTitle: "TIENDA Y BIBLIOTECA", shopCoinsText: "MONEDAS", shopGemsText: "GEMAS",
+    tabBombs: "💣 BOMBAS", tabSkins: "🎨 SKINS NAVE", tabSpeed: "⚡ BIBLIOTECA VELOCIDAD",
+    equipped: "EQUIPADO", equip: "EQUIPAR", buy: "COMPRAR",
+    sureTitle: "¿ESTÁS SEGURO?", confirmText: "Vas a realizar esta compra.", yesBuy: "SÍ, COMPRAR", cancel: "CANCELAR",
+    leftClick: "CLIC IZQUIERDO", sprintKey: "BOTÓN SPRINT",
+    account: "👤 CUENTA", friends: "👥 AMIGOS", user: "USUARIO", pass: "CONTRASEÑA", login: "INICIAR SESIÓN", register: "REGISTRARSE",
+    nameInUse: "⚠️ ESTE NOMBRE YA ESTÁ EN USO", accountNotFound: "❌ NO EXISTE UNA CUENTA CON ESE NOMBRE", wrongPassword: "❌ CONTRASEÑA INCORRECTA", loginOk: "✅ SESIÓN INICIADA. TODOS TUS DATOS HAN SIDO CARGADOS.", registerOk: "✅ CUENTA CREADA Y GUARDADA CORRECTAMENTE.", fillFields: "⚠️ RELLENA USUARIO Y CONTRASEÑA.",
+    autoSave: "✓ AUTO GUARDADO ACTIVO", changeUser: "✏️ CAMBIAR USUARIO", proBtn: "🏆 EL MÁS PRO DEL JUEGO",
+    rivalsTitle: "ÍNDICE DE RIVALES DESCUBIERTOS", logout: "CERRAR SESIÓN",
+    addFriend: "AÑADIR AMIGO POR USUARIO", send: "ENVIAR", friendsList: "LISTA DE AMIGOS", chat: "💬 CHAT",
+    removeDM: "🙈 QUITAR MD", deleteFriend: "🗑️ BORRAR AMIGO", blockFriend: "🚫 BLOQUEAR", sendChat: "ENVIAR",
+    backFriends: "VOLVER A AMIGOS", blockedMsg: "❌ No se pudo enviar el mensaje. Has sido bloqueado o borrado por este usuario.",
+    notifTitle: "NOTIFICACIÓN", notifBlocked: "te ha bloqueado/borrado.", notifReq: "te envió solicitud de amistad",
+    friendsSettingsTitle: "CONFIGURACIÓN AMIGOS", notifSwitch: "NOTIFICACIONES SOLICITUDES", msgSwitch: "PERMITIR MENSAJES", muteMsgSwitch: "SILENCIAR MENSAJES",
+    yes: "SÍ", no: "NO", confirmDelete: "¿Seguro que quieres BORRAR a este amigo?", confirmBlock: "¿Seguro que quieres BLOQUEAR a este amigo?",
+    bombs: {
+      naranja: { name: "BOMBA NARANJA", desc: "Bomba estándar rápida." },
+      vacio: { name: "BOMBA DEL VACÍO", desc: "Dispara bolas épicas con explosiones rojas. Revienta a más de 6 rivales a la vez." },
+      rara: { name: "BOMBA RARA (VERDE)", desc: "Revienta a más de 2 rivales a la vez." },
+      legendaria: { name: "BOMBA LEGENDARIA (AMARILLA)", desc: "Revienta a más de 5 rivales a la vez." },
+      plasma: { name: "BOMBA DE PLASMA (AZUL)", desc: "¡LA MÁS FUERTE! Revienta a más de 7 rivales a la vez." }
+    },
+    skins: {
+      morado: { name: "FLECHA MORADA", desc: "Skin predeterminada gratis." },
+      multicolor: { name: "SKIN MULTICOLOR", desc: "Cambia de color constantemente." },
+      amarillo: { name: "FLECHA AMARILLA", desc: "Súper brillante animada." },
+      azul: { name: "FLECHA AZUL", desc: "Energía pura de plasma." },
+      verde: { name: "FLECHA VERDE", desc: "Estilo radiactivo." },
+      rojo: { name: "FLECHA ROJA", desc: "Fuego destructor." }
+    },
+    speeds: {
+      morada: { name: "VELOCIDAD MORADA", desc: "Predeterminada gratis." },
+      roja: { name: "VELOCIDAD ROJA", desc: "¡LA MEJOR DEL JUEGO! Corre súper rápido." },
+      rosa: { name: "VELOCIDAD ROSA", desc: "Velocidad ágil." },
+      azul: { name: "VELOCIDAD AZUL", desc: "Velocidad supersónica." },
+      naranja: { name: "VELOCIDAD NARANJA", desc: "Súper propulsión." },
+      verde: { name: "VELOCIDAD VERDE", desc: "Gran velocidad." }
+    }
+  },
+  "ENGLISH": {
+    presents: "PRESENTS", cityObserving: "THE CITY IS WATCHING YOU", installApp: "⬇ INSTALL APP",
+    iosInstall: "Install VOIDSTRIKE: tap <b>Share</b> ⬆️ then <b>\"Add to Home Screen\"</b>.",
+    pause: "PAUSE", resume: "RESUME", settings: "⚙️ SETTINGS", shop: "🛒 SHOP",
+    skinsAndLib: "🎨 SKINS & LIBRARY", controls: "CONTROLS", language: "LANGUAGE", sounds: "🔊 SOUNDS",
+    back: "BACK", system: "SYSTEM PAUSED", move: "Move ship", shoot: "Shoot bomb", pauseControl: "Open / close pause",
+    mobile: "Sprint on mobile", startButton: "ENTER THE DARKNESS", startSub: "THE CITY IS WATCHING YOU",
+    tip: "MOVE · COLLECT ORBS · SURVIVE", fallen: "YOU FELL", score: "SCORE", energy: "ENERGY", levelLabel: "LEVEL",
+    again: "TRY AGAIN", fireBtn: "💣 SHOOT", sprintBtn: "⚡ SPRINT",
+    skinsPauseTitle: "SKINS / LIBRARY", skinsPauseDesc: "Manage your purchased ship skins, bombs, and speeds.",
+    shipSkinsBtn: "🎨 SHIP SKINS", bombsLibBtn: "💣 BOMB LIBRARY", speedLibBtn: "⚡ SPEED LIBRARY",
+    muteOff: "🔇 MUTE ALL SOUNDS", muteOn: "🔊 UNMUTE ALL SOUNDS",
+    introVol: "Intro Music", gameVol: "Game Music", sfxVol: "Effects (SFX)", explosionVol: "Explosions",
+    shopTitle: "SHOP & LIBRARY", shopCoinsText: "COINS", shopGemsText: "GEMS",
+    tabBombs: "💣 BOMBS", tabSkins: "🎨 SHIP SKINS", tabSpeed: "⚡ SPEED LIBRARY",
+    equipped: "EQUIPPED", equip: "EQUIP", buy: "BUY",
+    sureTitle: "ARE YOU SURE?", confirmText: "You are about to make this purchase.", yesBuy: "YES, BUY", cancel: "CANCEL",
+    leftClick: "LEFT CLICK", sprintKey: "SPRINT BUTTON",
+    account: "👤 ACCOUNT", friends: "👥 FRIENDS", user: "USERNAME", pass: "PASSWORD", login: "LOG IN", register: "REGISTER",
+    nameInUse: "⚠️ THIS NAME IS ALREADY IN USE", accountNotFound: "❌ NO ACCOUNT EXISTS WITH THAT NAME", wrongPassword: "❌ INCORRECT PASSWORD", loginOk: "✅ LOGGED IN. ALL YOUR DATA HAS BEEN LOADED.", registerOk: "✅ ACCOUNT CREATED AND SAVED.", fillFields: "⚠️ ENTER A USERNAME AND PASSWORD.",
+    autoSave: "✓ AUTO SAVE ACTIVE", changeUser: "✏️ CHANGE USER", proBtn: "🏆 THE MOST PRO PLAYER",
+    rivalsTitle: "DISCOVERED RIVALS INDEX", logout: "LOG OUT",
+    addFriend: "ADD FRIEND BY USERNAME", send: "SEND", friendsList: "FRIENDS LIST", chat: "💬 CHAT",
+    removeDM: "🙈 REMOVE DM", deleteFriend: "🗑️ DELETE FRIEND", blockFriend: "🚫 BLOCK", sendChat: "SEND",
+    backFriends: "BACK TO FRIENDS", blockedMsg: "❌ Message not sent. You have been blocked or deleted by this user.",
+    notifTitle: "NOTIFICATION", notifBlocked: "has blocked/deleted you.", notifReq: "sent you a friend request",
+    friendsSettingsTitle: "FRIENDS SETTINGS", notifSwitch: "REQUEST NOTIFICATIONS", msgSwitch: "ALLOW MESSAGES", muteMsgSwitch: "MUTE MESSAGES",
+    yes: "YES", no: "NO", confirmDelete: "Are you sure you want to DELETE this friend?", confirmBlock: "Are you sure you want to BLOCK this friend?",
+    bombs: {
+      naranja: { name: "ORANGE BOMB", desc: "Fast standard bomb." },
+      vacio: { name: "VOID BOMB", desc: "Fires epic balls with red explosions. Wipes out over 6 rivals at once." },
+      rara: { name: "RARE BOMB (GREEN)", desc: "Wipes out over 2 rivals at once." },
+      legendaria: { name: "LEGENDARY BOMB (YELLOW)", desc: "Wipes out over 5 rivals at once." },
+      plasma: { name: "PLASMA BOMB (BLUE)", desc: "THE STRONGEST! Wipes out over 7 rivals at once." }
+    },
+    skins: {
+      morado: { name: "PURPLE ARROW", desc: "Default free skin." },
+      multicolor: { name: "MULTICOLOR SKIN", desc: "Constantly changes color." },
+      amarillo: { name: "YELLOW ARROW", desc: "Super bright animated." },
+      azul: { name: "BLUE ARROW", desc: "Pure plasma energy." },
+      verde: { name: "GREEN ARROW", desc: "Radioactive style." },
+      rojo: { name: "RED ARROW", desc: "Destructive fire." }
+    },
+    speeds: {
+      morada: { name: "PURPLE SPEED", desc: "Default free." },
+      roja: { name: "RED SPEED", desc: "BEST IN GAME! Run super fast." },
+      rosa: { name: "PINK SPEED", desc: "Agile speed." },
+      azul: { name: "BLUE SPEED", desc: "Supersonic speed." },
+      naranja: { name: "ORANGE SPEED", desc: "Super propulsion." },
+      verde: { name: "GREEN SPEED", desc: "Great speed." }
+    }
+
+  },
+  "CHINO": {
+    presents:"呈现", cityObserving:"城市正在注视着你", installApp:"⬇ 安装应用", iosInstall:"安装 VOIDSTRIKE：点击<b>分享</b> ⬆️，然后选择<b>“添加到主屏幕”</b>。",
+    pause:"暂停", resume:"继续", settings:"⚙️ 设置", shop:"🛒 商店", skinsAndLib:"🎨 皮肤与图鉴", controls:"控制", language:"语言", sounds:"🔊 声音",
+    back:"返回", system:"系统已暂停", move:"移动飞船", shoot:"发射炸弹", pauseControl:"打开 / 关闭暂停", mobile:"移动端冲刺",
+    startButton:"进入黑暗", startSub:"城市正在注视着你", tip:"移动 · 收集能量球 · 生存", fallen:"你倒下了", score:"分数", energy:"能量", levelLabel:"等级",
+    again:"再次尝试", fireBtn:"💣 射击", sprintBtn:"⚡ 冲刺", skinsPauseTitle:"皮肤 / 图鉴", skinsPauseDesc:"管理你购买的飞船皮肤、炸弹和速度。",
+    shipSkinsBtn:"🎨 飞船皮肤", bombsLibBtn:"💣 炸弹图鉴", speedLibBtn:"⚡ 速度图鉴", muteOff:"🔇 关闭所有声音", muteOn:"🔊 开启所有声音",
+    introVol:"片头音乐", gameVol:"游戏音乐", sfxVol:"音效", explosionVol:"爆炸音效", shopTitle:"商店与图鉴", shopCoinsText:"金币", shopGemsText:"宝石",
+    tabBombs:"💣 炸弹", tabSkins:"🎨 飞船皮肤", tabSpeed:"⚡ 速度图鉴", equipped:"已装备", equip:"装备", buy:"购买",
+    sureTitle:"确定吗？", confirmText:"你即将进行这次购买。", yesBuy:"是的，购买", cancel:"取消", leftClick:"鼠标左键", sprintKey:"冲刺按钮",
+    account:"👤 账户", friends:"👥 好友", user:"用户名", pass:"密码", login:"登录", register:"注册", autoSave:"✓ 自动保存已开启",
+    nameInUse: "⚠️ 此用户名已被使用", accountNotFound: "❌ 找不到该账户", wrongPassword: "❌ 密码错误", loginOk: "✅ 登录成功，已加载你的全部数据。", registerOk: "✅ 账户创建并已保存。", fillFields: "⚠️ 请输入用户名和密码。",
+    changeUser:"✏️ 更改用户名", proBtn:"🏆 游戏最强玩家", rivalsTitle:"已发现的对手", logout:"退出登录",
+    addFriend:"按用户名添加好友", send:"发送", friendsList:"好友列表", chat:"💬 聊天", removeDM:"🙈 隐藏私信", deleteFriend:"🗑️ 删除好友",
+    blockFriend:"🚫 拉黑", sendChat:"发送", backFriends:"返回好友", blockedMsg:"❌ 消息未发送。你已被该用户拉黑或删除。",
+    notifTitle:"通知", notifBlocked:"拉黑/删除了你。", notifReq:"向你发送了好友请求", friendsSettingsTitle:"好友设置",
+    notifSwitch:"好友请求通知", msgSwitch:"允许消息", muteMsgSwitch:"静音消息", yes:"是", no:"否",
+    confirmDelete:"确定要删除这位好友吗？", confirmBlock:"确定要拉黑这位好友吗？",
+    noVisibleFriends:"没有可显示的好友。", mustAuth:"你必须登录才能使用好友功能。", usernamePlaceholder:"你的用户名…", exactUser:"精确用户名…",
+    messagePlaceholder:"输入消息…", chatWith:"与", cannotSelf:"不能添加自己。", requestSent:"好友请求已发送给", fillFields:"请填写用户名和密码。",
+    registerOk:"✓ 账户注册成功！自动保存已开启。", blockedSetting:"你已在设置中关闭消息。", coinsNeeded:"更改用户名需要 100 金币。",
+    notEnoughCoins:"金币不足！", notEnoughGems:"宝石不足！", friendResponse:"你好！准备好一起玩 VOIDSTRIKE 了吗？这局太棒了！",
+    helloResponse:"你好！你在 VOIDSTRIKE 玩得怎么样？", levelResponse:"我的记录很强！一起试试超越它吧。", bombResponse:"等离子炸弹绝对是我的最爱。",
+    bombs:{naranja:{name:"橙色炸弹",desc:"快速的标准炸弹。"},vacio:{name:"虚空炸弹",desc:"发射带红色爆炸的能量球，一次消灭6个以上对手。"},rara:{name:"稀有炸弹（绿色）",desc:"一次消灭2个以上对手。"},legendaria:{name:"传奇炸弹（黄色）",desc:"一次消灭5个以上对手。"},plasma:{name:"等离子炸弹（蓝色）",desc:"最强！一次消灭7个以上对手。"}},
+    skins:{morado:{name:"紫色箭头",desc:"默认免费皮肤。"},multicolor:{name:"彩虹皮肤",desc:"不断改变颜色。"},amarillo:{name:"黄色箭头",desc:"超级明亮的动画皮肤。"},azul:{name:"蓝色箭头",desc:"纯粹的等离子能量。"},verde:{name:"绿色箭头",desc:"放射性风格。"},rojo:{name:"红色箭头",desc:"毁灭之火。"}},
+    speeds:{morada:{name:"紫色速度",desc:"默认免费。"},roja:{name:"红色速度",desc:"游戏中最快！超级高速。"},rosa:{name:"粉色速度",desc:"灵活速度。"},azul:{name:"蓝色速度",desc:"超音速。"},naranja:{name:"橙色速度",desc:"超级推进。"},verde:{name:"绿色速度",desc:"高速。"}}
+  },
+  "JAPONES": {
+    presents:"プレゼンツ", cityObserving:"街があなたを見ている", installApp:"⬇ アプリをインストール", iosInstall:"VOIDSTRIKEをインストール：<b>共有</b> ⬆️ をタップして<b>「ホーム画面に追加」</b>。",
+    pause:"一時停止", resume:"続ける", settings:"⚙️ 設定", shop:"🛒 ショップ", skinsAndLib:"🎨 スキン＆ライブラリ", controls:"操作", language:"言語", sounds:"🔊 サウンド",
+    back:"戻る", system:"システム一時停止中", move:"機体を移動", shoot:"爆弾を発射", pauseControl:"一時停止を開く / 閉じる", mobile:"モバイルでダッシュ",
+    startButton:"闇へ入る", startSub:"街があなたを見ている", tip:"移動 · オーブを集める · 生き残れ", fallen:"倒れた", score:"スコア", energy:"エネルギー", levelLabel:"レベル",
+    again:"もう一度", fireBtn:"💣 発射", sprintBtn:"⚡ ダッシュ", skinsPauseTitle:"スキン / ライブラリ", skinsPauseDesc:"購入した機体スキン、爆弾、速度を管理します。",
+    shipSkinsBtn:"🎨 機体スキン", bombsLibBtn:"💣 爆弾ライブラリ", speedLibBtn:"⚡ 速度ライブラリ", muteOff:"🔇 すべての音を消す", muteOn:"🔊 すべての音を戻す",
+    introVol:"イントロ音楽", gameVol:"ゲーム音楽", sfxVol:"効果音", explosionVol:"爆発音", shopTitle:"ショップ＆ライブラリ", shopCoinsText:"コイン", shopGemsText:"ジェム",
+    tabBombs:"💣 爆弾", tabSkins:"🎨 機体スキン", tabSpeed:"⚡ 速度ライブラリ", equipped:"装備中", equip:"装備", buy:"購入",
+    sureTitle:"よろしいですか？", confirmText:"この購入を実行します。", yesBuy:"はい、購入", cancel:"キャンセル", leftClick:"左クリック", sprintKey:"ダッシュボタン",
+    account:"👤 アカウント", friends:"👥 フレンド", user:"ユーザー名", pass:"パスワード", login:"ログイン", register:"登録", autoSave:"✓ 自動保存中",
+    nameInUse: "⚠️ この名前はすでに使用されています", accountNotFound: "❌ この名前のアカウントはありません", wrongPassword: "❌ パスワードが違います", loginOk: "✅ ログインしました。すべてのデータを読み込みました。", registerOk: "✅ アカウントを作成して保存しました。", fillFields: "⚠️ ユーザー名とパスワードを入力してください。",
+    changeUser:"✏️ ユーザー名変更", proBtn:"🏆 最強プレイヤー", rivalsTitle:"発見したライバル", logout:"ログアウト",
+    addFriend:"ユーザー名でフレンド追加", send:"送信", friendsList:"フレンド一覧", chat:"💬 チャット", removeDM:"🙈 DMを非表示", deleteFriend:"🗑️ フレンド削除",
+    blockFriend:"🚫 ブロック", sendChat:"送信", backFriends:"フレンドへ戻る", blockedMsg:"❌ メッセージを送信できません。ブロックまたは削除されています。",
+    notifTitle:"通知", notifBlocked:"あなたをブロック/削除しました。", notifReq:"フレンド申請を送りました", friendsSettingsTitle:"フレンド設定",
+    notifSwitch:"申請通知", msgSwitch:"メッセージを許可", muteMsgSwitch:"メッセージをミュート", yes:"はい", no:"いいえ",
+    confirmDelete:"このフレンドを削除しますか？", confirmBlock:"このフレンドをブロックしますか？",
+    noVisibleFriends:"表示できるフレンドはいません。", mustAuth:"フレンド機能を使うにはログインしてください。", usernamePlaceholder:"ユーザー名…", exactUser:"正確なユーザー名…",
+    messagePlaceholder:"メッセージを入力…", chatWith:"チャット：", cannotSelf:"自分自身を追加することはできません。", requestSent:"フレンド申請を送信しました：", fillFields:"ユーザー名とパスワードを入力してください。",
+    registerOk:"✓ アカウント登録成功！自動保存が有効です。", blockedSetting:"設定でメッセージが無効です。", coinsNeeded:"ユーザー名変更には100コイン必要です。",
+    notEnoughCoins:"コインが足りません！", notEnoughGems:"ジェムが足りません！", friendResponse:"こんにちは！VOIDSTRIKEを一緒に遊ぶ準備はできた？この試合は最高だった！",
+    helloResponse:"やあ！VOIDSTRIKEはどう？", levelResponse:"僕の記録はすごいよ！一緒に超えてみよう。", bombResponse:"プラズマ爆弾が一番好き！",
+    bombs:{naranja:{name:"オレンジ爆弾",desc:"速い標準爆弾。"},vacio:{name:"ヴォイド爆弾",desc:"赤い爆発を起こし、6体以上を一度に倒す。"},rara:{name:"レア爆弾（緑）",desc:"2体以上を一度に倒す。"},legendaria:{name:"レジェンダリー爆弾（黄）",desc:"5体以上を一度に倒す。"},plasma:{name:"プラズマ爆弾（青）",desc:"最強！7体以上を一度に倒す。"}},
+    skins:{morado:{name:"紫の矢",desc:"初期無料スキン。"},multicolor:{name:"マルチカラースキン",desc:"色が常に変化。"},amarillo:{name:"黄色の矢",desc:"超明るいアニメーション。"},azul:{name:"青の矢",desc:"純粋なプラズマエネルギー。"},verde:{name:"緑の矢",desc:"放射性スタイル。"},rojo:{name:"赤の矢",desc:"破壊の炎。"}},
+    speeds:{morada:{name:"紫の速度",desc:"初期無料。"},roja:{name:"赤の速度",desc:"ゲーム最速！超高速。"},rosa:{name:"ピンクの速度",desc:"機敏な速度。"},azul:{name:"青の速度",desc:"超音速。"},naranja:{name:"オレンジの速度",desc:"スーパー推進。"},verde:{name:"緑の速度",desc:"高速。"}}
+  },
+  "ESPAÑOL LATINOAMERICANO": {
+    presents:"PRESENTA", cityObserving:"LA CIUDAD TE ESTÁ OBSERVANDO", installApp:"⬇ INSTALAR APP", iosInstall:"Instala VOIDSTRIKE: toca <b>Compartir</b> ⬆️ y luego <b>\"Agregar a pantalla de inicio\"</b>.",
+    pause:"PAUSA", resume:"CONTINUAR", settings:"⚙️ CONFIGURACIÓN", shop:"🛒 TIENDA", skinsAndLib:"🎨 SKINS Y BIBLIOTECA", controls:"CONTROLES", language:"IDIOMA", sounds:"🔊 SONIDOS",
+    back:"VOLVER", system:"SISTEMA EN PAUSA", move:"Mover la nave", shoot:"Disparar bomba", pauseControl:"Abrir / cerrar pausa", mobile:"Sprint en móvil", startButton:"ENTRAR EN LA OSCURIDAD", startSub:"LA CIUDAD TE ESTÁ OBSERVANDO",
+    tip:"MOVER · RECOGE ORBES · SOBREVIVE", fallen:"HAS CAÍDO", score:"PUNTUACIÓN", energy:"ENERGÍA", levelLabel:"NIVEL", again:"VOLVER A INTENTAR", fireBtn:"💣 DISPARAR", sprintBtn:"⚡ SPRINT",
+    skinsPauseTitle:"SKINS / BIBLIOTECA", skinsPauseDesc:"Administra tus skins de nave, bombas y velocidades compradas.", shipSkinsBtn:"🎨 SKINS DE NAVE", bombsLibBtn:"💣 BIBLIOTECA DE BOMBAS", speedLibBtn:"⚡ BIBLIOTECA DE VELOCIDAD",
+    muteOff:"🔇 DESACTIVAR TODOS LOS SONIDOS", muteOn:"🔊 ACTIVAR TODOS LOS SONIDOS", introVol:"Música Intro", gameVol:"Música Juego", sfxVol:"Efectos (SFX)", explosionVol:"Explosiones",
+    shopTitle:"TIENDA Y BIBLIOTECA", shopCoinsText:"MONEDAS", shopGemsText:"GEMAS", tabBombs:"💣 BOMBAS", tabSkins:"🎨 SKINS NAVE", tabSpeed:"⚡ BIBLIOTECA VELOCIDAD", equipped:"EQUIPADO", equip:"EQUIPAR", buy:"COMPRAR",
+    sureTitle:"¿ESTÁS SEGURO?", confirmText:"Vas a realizar esta compra.", yesBuy:"SÍ, COMPRAR", cancel:"CANCELAR", leftClick:"CLIC IZQUIERDO", sprintKey:"BOTÓN SPRINT",
+    account:"👤 CUENTA", friends:"👥 AMIGOS", user:"USUARIO", pass:"CONTRASEÑA", login:"INICIAR SESIÓN", register:"REGISTRARSE", autoSave:"✓ AUTO GUARDADO ACTIVO", changeUser:"✏️ CAMBIAR USUARIO", proBtn:"🏆 EL MÁS PRO DEL JUEGO", rivalsTitle:"ÍNDICE DE RIVALES DESCUBIERTOS", logout:"CERRAR SESIÓN",
+    nameInUse: "⚠️ ESTE NOMBRE YA ESTÁ EN USO", accountNotFound: "❌ NO EXISTE UNA CUENTA CON ESE NOMBRE", wrongPassword: "❌ CONTRASEÑA INCORRECTA", loginOk: "✅ SESIÓN INICIADA. TODOS TUS DATOS FUERON CARGADOS.", registerOk: "✅ CUENTA CREADA Y GUARDADA.", fillFields: "⚠️ ESCRIBE USUARIO Y CONTRASEÑA.",
+    addFriend:"AÑADIR AMIGO POR USUARIO", send:"ENVIAR", friendsList:"LISTA DE AMIGOS", chat:"💬 CHAT", removeDM:"🙈 QUITAR MD", deleteFriend:"🗑️ BORRAR AMIGO", blockFriend:"🚫 BLOQUEAR", sendChat:"ENVIAR", backFriends:"VOLVER A AMIGOS",
+    blockedMsg:"❌ No se pudo enviar el mensaje. Has sido bloqueado o eliminado por este usuario.", notifTitle:"NOTIFICACIÓN", notifBlocked:"te ha bloqueado/eliminado.", notifReq:"te envió una solicitud de amistad",
+    friendsSettingsTitle:"CONFIGURACIÓN DE AMIGOS", notifSwitch:"NOTIFICACIONES DE SOLICITUDES", msgSwitch:"PERMITIR MENSAJES", muteMsgSwitch:"SILENCIAR MENSAJES", yes:"SÍ", no:"NO",
+    confirmDelete:"¿Seguro que quieres ELIMINAR a este amigo?", confirmBlock:"¿Seguro que quieres BLOQUEAR a este amigo?", noVisibleFriends:"No tienes amigos visibles.", mustAuth:"Debes iniciar sesión para usar Amigos.",
+    usernamePlaceholder:"Tu usuario...", exactUser:"Usuario exacto...", messagePlaceholder:"Escribe un mensaje...", chatWith:"CHAT CON", cannotSelf:"No puedes añadirte a ti mismo.", requestSent:"Solicitud de amistad enviada a", fillFields:"Por favor rellena usuario y contraseña.",
+    registerOk:"¡Cuenta registrada con éxito! Autoguardado activado.", blockedSetting:"Tienes los mensajes desactivados en configuración.", coinsNeeded:"Necesitas 100 monedas para cambiar tu usuario.", notEnoughCoins:"¡No tienes suficientes monedas!", notEnoughGems:"¡No tienes suficientes gemas!",
+    friendResponse:"¡Hola! Estoy listo para jugar a VOIDSTRIKE. ¡Esa partida estuvo genial!", helloResponse:"¡Buenas! ¿Cómo vas en VOIDSTRIKE?", levelResponse:"¡Mi récord es brutal! Vamos a intentar superarlo juntas.", bombResponse:"La Bomba de Plasma es mi favorita sin duda.",
+    bombs:{naranja:{name:"BOMBA NARANJA",desc:"Bomba estándar rápida."},vacio:{name:"BOMBA DEL VACÍO",desc:"Dispara bolas épicas con explosiones rojas. Revienta a más de 6 rivales a la vez."},rara:{name:"BOMBA RARA (VERDE)",desc:"Revienta a más de 2 rivales a la vez."},legendaria:{name:"BOMBA LEGENDARIA (AMARILLA)",desc:"Revienta a más de 5 rivales a la vez."},plasma:{name:"BOMBA DE PLASMA (AZUL)",desc:"¡LA MÁS FUERTE! Revienta a más de 7 rivales a la vez."}},
+    skins:{morado:{name:"FLECHA MORADA",desc:"Skin predeterminada gratis."},multicolor:{name:"SKIN MULTICOLOR",desc:"Cambia de color constantemente."},amarillo:{name:"FLECHA AMARILLA",desc:"Súper brillante animada."},azul:{name:"FLECHA AZUL",desc:"Energía pura de plasma."},verde:{name:"FLECHA VERDE",desc:"Estilo radiactivo."},rojo:{name:"FLECHA ROJA",desc:"Fuego destructor."}},
+    speeds:{morada:{name:"VELOCIDAD MORADA",desc:"Predeterminada gratis."},roja:{name:"VELOCIDAD ROJA",desc:"¡LA MEJOR DEL JUEGO! Corre súper rápido."},rosa:{name:"VELOCIDAD ROSA",desc:"Velocidad ágil."},azul:{name:"VELOCIDAD AZUL",desc:"Velocidad supersónica."},naranja:{name:"VELOCIDAD NARANJA",desc:"Súper propulsión."},verde:{name:"VELOCIDAD VERDE",desc:"Gran velocidad."}}
+  },
+  "ARABE": {
+    presents:"يقدم", cityObserving:"المدينة تراقبك", installApp:"⬇ تثبيت التطبيق", iosInstall:"ثبّت VOIDSTRIKE: اضغط <b>مشاركة</b> ⬆️ ثم <b>«إضافة إلى الشاشة الرئيسية»</b>.",
+    pause:"إيقاف مؤقت", resume:"متابعة", settings:"⚙️ الإعدادات", shop:"🛒 المتجر", skinsAndLib:"🎨 المظاهر والمكتبة", controls:"التحكم", language:"اللغة", sounds:"🔊 الأصوات",
+    back:"رجوع", system:"النظام متوقف مؤقتًا", move:"تحريك السفينة", shoot:"إطلاق القنبلة", pauseControl:"فتح / إغلاق الإيقاف المؤقت", mobile:"الاندفاع على الهاتف",
+    startButton:"ادخل إلى الظلام", startSub:"المدينة تراقبك", tip:"تحرك · اجمع الكرات · ابقَ حيًا", fallen:"لقد سقطت", score:"النقاط", energy:"الطاقة", levelLabel:"المستوى",
+    again:"حاول مرة أخرى", fireBtn:"💣 إطلاق", sprintBtn:"⚡ اندفاع", skinsPauseTitle:"المظاهر / المكتبة", skinsPauseDesc:"أدر مظاهر السفينة والقنابل والسرعات التي اشتريتها.",
+    shipSkinsBtn:"🎨 مظاهر السفينة", bombsLibBtn:"💣 مكتبة القنابل", speedLibBtn:"⚡ مكتبة السرعة", muteOff:"🔇 كتم كل الأصوات", muteOn:"🔊 تشغيل كل الأصوات",
+    introVol:"موسيقى المقدمة", gameVol:"موسيقى اللعبة", sfxVol:"المؤثرات", explosionVol:"الانفجارات", shopTitle:"المتجر والمكتبة", shopCoinsText:"عملات", shopGemsText:"جواهر",
+    tabBombs:"💣 القنابل", tabSkins:"🎨 مظاهر السفينة", tabSpeed:"⚡ مكتبة السرعة", equipped:"مجهز", equip:"تجهيز", buy:"شراء",
+    sureTitle:"هل أنت متأكد؟", confirmText:"أنت على وشك إجراء هذه العملية.", yesBuy:"نعم، اشترِ", cancel:"إلغاء", leftClick:"النقر الأيسر", sprintKey:"زر الاندفاع",
+    account:"👤 الحساب", friends:"👥 الأصدقاء", user:"اسم المستخدم", pass:"كلمة المرور", login:"تسجيل الدخول", register:"تسجيل", autoSave:"✓ الحفظ التلقائي مفعل", changeUser:"✏️ تغيير اسم المستخدم",
+    nameInUse: "⚠️ هذا الاسم مستخدم بالفعل", accountNotFound: "❌ لا يوجد حساب بهذا الاسم", wrongPassword: "❌ كلمة المرور غير صحيحة", loginOk: "✅ تم تسجيل الدخول وتحميل جميع بياناتك.", registerOk: "✅ تم إنشاء الحساب وحفظه.", fillFields: "⚠️ أدخل اسم المستخدم وكلمة المرور.",
+    proBtn:"🏆 أقوى لاعب", rivalsTitle:"سجل الخصوم المكتشفين", logout:"تسجيل الخروج", addFriend:"إضافة صديق باسم المستخدم", send:"إرسال", friendsList:"قائمة الأصدقاء", chat:"💬 دردشة",
+    removeDM:"🙈 إخفاء الرسائل", deleteFriend:"🗑️ حذف الصديق", blockFriend:"🚫 حظر", sendChat:"إرسال", backFriends:"العودة إلى الأصدقاء", blockedMsg:"❌ لم تُرسل الرسالة. لقد تم حظرك أو حذفك.",
+    notifTitle:"إشعار", notifBlocked:"قام بحظرك/حذفك.", notifReq:"أرسل لك طلب صداقة", friendsSettingsTitle:"إعدادات الأصدقاء", notifSwitch:"إشعارات طلبات الصداقة", msgSwitch:"السماح بالرسائل", muteMsgSwitch:"كتم الرسائل",
+    yes:"نعم", no:"لا", confirmDelete:"هل تريد حذف هذا الصديق؟", confirmBlock:"هل تريد حظر هذا الصديق؟", noVisibleFriends:"لا يوجد أصدقاء ظاهرون.", mustAuth:"يجب تسجيل الدخول لاستخدام الأصدقاء.",
+    usernamePlaceholder:"اسم المستخدم...", exactUser:"اسم المستخدم بالضبط...", messagePlaceholder:"اكتب رسالة...", chatWith:"دردشة مع", cannotSelf:"لا يمكنك إضافة نفسك.", requestSent:"تم إرسال طلب الصداقة إلى", fillFields:"يرجى إدخال اسم المستخدم وكلمة المرور.",
+    registerOk:"✓ تم تسجيل الحساب بنجاح! الحفظ التلقائي مفعل.", blockedSetting:"الرسائل معطلة في الإعدادات.", coinsNeeded:"تحتاج إلى 100 عملة لتغيير اسم المستخدم.", notEnoughCoins:"لا توجد عملات كافية!", notEnoughGems:"لا توجد جواهر كافية!",
+    friendResponse:"مرحبًا! أنا مستعد للعب VOIDSTRIKE. كانت هذه الجولة رائعة!", helloResponse:"مرحبًا! كيف حالك في VOIDSTRIKE؟", levelResponse:"رقمي القياسي قوي! لنحاول تحطيمه معًا.", bombResponse:"قنبلة البلازما هي المفضلة لدي بلا شك.",
+    bombs:{naranja:{name:"القنبلة البرتقالية",desc:"قنبلة قياسية سريعة."},vacio:{name:"قنبلة الفراغ",desc:"تطلق كرات ملحمية بانفجارات حمراء وتقضي على أكثر من 6 خصوم."},rara:{name:"القنبلة النادرة (خضراء)",desc:"تقضي على أكثر من خصمين."},legendaria:{name:"القنبلة الأسطورية (صفراء)",desc:"تقضي على أكثر من 5 خصوم."},plasma:{name:"قنبلة البلازما (زرقاء)",desc:"الأقوى! تقضي على أكثر من 7 خصوم."}},
+    skins:{morado:{name:"السهم البنفسجي",desc:"مظهر افتراضي مجاني."},multicolor:{name:"مظهر متعدد الألوان",desc:"يتغير لونه باستمرار."},amarillo:{name:"السهم الأصفر",desc:"لامع جدًا ومتحرك."},azul:{name:"السهم الأزرق",desc:"طاقة بلازما نقية."},verde:{name:"السهم الأخضر",desc:"أسلوب مشع."},rojo:{name:"السهم الأحمر",desc:"نار مدمرة."}},
+    speeds:{morada:{name:"السرعة البنفسجية",desc:"افتراضية مجانية."},roja:{name:"السرعة الحمراء",desc:"الأفضل في اللعبة! سريعة جدًا."},rosa:{name:"السرعة الوردية",desc:"سرعة رشيقة."},azul:{name:"السرعة الزرقاء",desc:"سرعة تفوق الصوت."},naranja:{name:"السرعة البرتقالية",desc:"دفع خارق."},verde:{name:"السرعة الخضراء",desc:"سرعة كبيرة."}}
+  },
+  "FRANCES": {
+    presents:"PRÉSENTE", cityObserving:"LA VILLE VOUS OBSERVE", installApp:"⬇ INSTALLER L'APP", iosInstall:"Installez VOIDSTRIKE : touchez <b>Partager</b> ⬆️ puis <b>« Ajouter à l’écran d’accueil »</b>.",
+    pause:"PAUSE", resume:"CONTINUER", settings:"⚙️ PARAMÈTRES", shop:"🛒 BOUTIQUE", skinsAndLib:"🎨 SKINS & BIBLIOTHÈQUE", controls:"COMMANDES", language:"LANGUE", sounds:"🔊 SONS",
+    back:"RETOUR", system:"SYSTÈME EN PAUSE", move:"Déplacer le vaisseau", shoot:"Lancer une bombe", pauseControl:"Ouvrir / fermer la pause", mobile:"Sprint sur mobile",
+    startButton:"ENTRER DANS LES TÉNÈBRES", startSub:"LA VILLE VOUS OBSERVE", tip:"BOUGEZ · RAMASSEZ LES ORBES · SURVIVEZ", fallen:"VOUS ÊTES TOMBÉ", score:"SCORE", energy:"ÉNERGIE", levelLabel:"NIVEAU",
+    again:"RÉESSAYER", fireBtn:"💣 TIRER", sprintBtn:"⚡ SPRINT", skinsPauseTitle:"SKINS / BIBLIOTHÈQUE", skinsPauseDesc:"Gérez vos skins de vaisseau, bombes et vitesses achetés.",
+    shipSkinsBtn:"🎨 SKINS DU VAISSEAU", bombsLibBtn:"💣 BIBLIOTHÈQUE DES BOMBES", speedLibBtn:"⚡ BIBLIOTHÈQUE DE VITESSE", muteOff:"🔇 COUPER TOUS LES SONS", muteOn:"🔊 ACTIVER TOUS LES SONS",
+    introVol:"Musique d’intro", gameVol:"Musique du jeu", sfxVol:"Effets (SFX)", explosionVol:"Explosions", shopTitle:"BOUTIQUE & BIBLIOTHÈQUE", shopCoinsText:"PIÈCES", shopGemsText:"GEMMES",
+    tabBombs:"💣 BOMBES", tabSkins:"🎨 SKINS VAISSEAU", tabSpeed:"⚡ BIBLIOTHÈQUE VITESSE", equipped:"ÉQUIPÉ", equip:"ÉQUIPER", buy:"ACHETER",
+    sureTitle:"ÊTES-VOUS SÛR ?", confirmText:"Vous allez effectuer cet achat.", yesBuy:"OUI, ACHETER", cancel:"ANNULER", leftClick:"CLIC GAUCHE", sprintKey:"BOUTON SPRINT",
+    account:"👤 COMPTE", friends:"👥 AMIS", user:"UTILISATEUR", pass:"MOT DE PASSE", login:"SE CONNECTER", register:"S’INSCRIRE", autoSave:"✓ SAUVEGARDE AUTO ACTIVE", changeUser:"✏️ CHANGER D’UTILISATEUR",
+    nameInUse: "⚠️ CE NOM EST DÉJÀ UTILISÉ", accountNotFound: "❌ AUCUN COMPTE AVEC CE NOM", wrongPassword: "❌ MOT DE PASSE INCORRECT", loginOk: "✅ SESSION OUVERTE. TOUTES TES DONNÉES SONT CHARGÉES.", registerOk: "✅ COMPTE CRÉÉ ET SAUVEGARDÉ.", fillFields: "⚠️ ENTRE UN NOM ET UN MOT DE PASSE.",
+    proBtn:"🏆 JOUEUR LE PLUS PRO", rivalsTitle:"INDEX DES RIVAUX DÉCOUVERTS", logout:"SE DÉCONNECTER", addFriend:"AJOUTER UN AMI PAR UTILISATEUR", send:"ENVOYER", friendsList:"LISTE D’AMIS", chat:"💬 CHAT",
+    removeDM:"🙈 MASQUER LE DM", deleteFriend:"🗑️ SUPPRIMER L’AMI", blockFriend:"🚫 BLOQUER", sendChat:"ENVOYER", backFriends:"RETOUR AUX AMIS", blockedMsg:"❌ Message non envoyé. Vous avez été bloqué ou supprimé.",
+    notifTitle:"NOTIFICATION", notifBlocked:"vous a bloqué/supprimé.", notifReq:"vous a envoyé une demande d’ami", friendsSettingsTitle:"PARAMÈTRES DES AMIS", notifSwitch:"NOTIFICATIONS DES DEMANDES", msgSwitch:"AUTORISER LES MESSAGES", muteMsgSwitch:"COUPER LES MESSAGES",
+    yes:"OUI", no:"NON", confirmDelete:"Voulez-vous supprimer cet ami ?", confirmBlock:"Voulez-vous bloquer cet ami ?", noVisibleFriends:"Aucun ami visible.", mustAuth:"Connectez-vous pour utiliser les amis.",
+    usernamePlaceholder:"Votre utilisateur...", exactUser:"Utilisateur exact...", messagePlaceholder:"Écrivez un message...", chatWith:"CHAT AVEC", cannotSelf:"Vous ne pouvez pas vous ajouter.", requestSent:"Demande d’ami envoyée à", fillFields:"Veuillez remplir le nom d’utilisateur et le mot de passe.",
+    registerOk:"✓ Compte créé avec succès ! Sauvegarde automatique activée.", blockedSetting:"Les messages sont désactivés dans les paramètres.", coinsNeeded:"Vous avez besoin de 100 pièces pour changer de nom.", notEnoughCoins:"Pas assez de pièces !", notEnoughGems:"Pas assez de gemmes !",
+    friendResponse:"Salut ! Je suis prêt à jouer à VOIDSTRIKE. Cette partie était géniale !", helloResponse:"Salut ! Comment ça va sur VOIDSTRIKE ?", levelResponse:"Mon record est énorme ! Essayons de le battre ensemble.", bombResponse:"La bombe à plasma est ma préférée, sans aucun doute.",
+    bombs:{naranja:{name:"BOMBE ORANGE",desc:"Bombe standard rapide."},vacio:{name:"BOMBE DU VIDE",desc:"Tire des boules épiques avec des explosions rouges et élimine plus de 6 rivaux."},rara:{name:"BOMBE RARE (VERTE)",desc:"Élimine plus de 2 rivaux."},legendaria:{name:"BOMBE LÉGENDAIRE (JAUNE)",desc:"Élimine plus de 5 rivaux."},plasma:{name:"BOMBE PLASMA (BLEUE)",desc:"LA PLUS PUISSANTE ! Élimine plus de 7 rivaux."}},
+    skins:{morado:{name:"FLÈCHE VIOLETTE",desc:"Skin gratuit par défaut."},multicolor:{name:"SKIN MULTICOLORE",desc:"Change constamment de couleur."},amarillo:{name:"FLÈCHE JAUNE",desc:"Super lumineuse et animée."},azul:{name:"FLÈCHE BLEUE",desc:"Énergie plasma pure."},verde:{name:"FLÈCHE VERTE",desc:"Style radioactif."},rojo:{name:"FLÈCHE ROUGE",desc:"Feu destructeur."}},
+    speeds:{morada:{name:"VITESSE VIOLETTE",desc:"Gratuite par défaut."},roja:{name:"VITESSE ROUGE",desc:"LA MEILLEURE ! Très rapide."},rosa:{name:"VITESSE ROSE",desc:"Vitesse agile."},azul:{name:"VITESSE BLEUE",desc:"Vitesse supersonique."},naranja:{name:"VITESSE ORANGE",desc:"Super propulsion."},verde:{name:"VITESSE VERTE",desc:"Grande vitesse."}}
+  },
+  "RUSO": {
+    presents:"ПРЕДСТАВЛЯЕТ", cityObserving:"ГОРОД НАБЛЮДАЕТ ЗА ТОБОЙ", installApp:"⬇ УСТАНОВИТЬ ПРИЛОЖЕНИЕ", iosInstall:"Установите VOIDSTRIKE: нажмите <b>Поделиться</b> ⬆️, затем <b>«На экран Домой»</b>.",
+    pause:"ПАУЗА", resume:"ПРОДОЛЖИТЬ", settings:"⚙️ НАСТРОЙКИ", shop:"🛒 МАГАЗИН", skinsAndLib:"🎨 СКИНЫ И БИБЛИОТЕКА", controls:"УПРАВЛЕНИЕ", language:"ЯЗЫК", sounds:"🔊 ЗВУКИ",
+    back:"НАЗАД", system:"СИСТЕМА НА ПАУЗЕ", move:"Двигать корабль", shoot:"Стрелять бомбой", pauseControl:"Открыть / закрыть паузу", mobile:"Спринт на мобильном",
+    startButton:"ВОЙТИ В ТЬМУ", startSub:"ГОРОД НАБЛЮДАЕТ ЗА ТОБОЙ", tip:"ДВИГАЙСЯ · СОБИРАЙ ОРБЫ · ВЫЖИВАЙ", fallen:"ТЫ ПАЛ", score:"СЧЁТ", energy:"ЭНЕРГИЯ", levelLabel:"УРОВЕНЬ",
+    again:"ПОПРОБОВАТЬ СНОВА", fireBtn:"💣 СТРЕЛЯТЬ", sprintBtn:"⚡ СПРИНТ", skinsPauseTitle:"СКИНЫ / БИБЛИОТЕКА", skinsPauseDesc:"Управляйте купленными скинами корабля, бомбами и скоростью.",
+    shipSkinsBtn:"🎨 СКИНЫ КОРАБЛЯ", bombsLibBtn:"💣 БИБЛИОТЕКА БОМБ", speedLibBtn:"⚡ БИБЛИОТЕКА СКОРОСТИ", muteOff:"🔇 ВЫКЛЮЧИТЬ ВСЕ ЗВУКИ", muteOn:"🔊 ВКЛЮЧИТЬ ВСЕ ЗВУКИ",
+    introVol:"Музыка вступления", gameVol:"Музыка игры", sfxVol:"Эффекты", explosionVol:"Взрывы", shopTitle:"МАГАЗИН И БИБЛИОТЕКА", shopCoinsText:"МОНЕТЫ", shopGemsText:"САМОЦВЕТЫ",
+    tabBombs:"💣 БОМБЫ", tabSkins:"🎨 СКИНЫ КОРАБЛЯ", tabSpeed:"⚡ БИБЛИОТЕКА СКОРОСТИ", equipped:"ЭКИПИРОВАНО", equip:"ЭКИПИРОВАТЬ", buy:"КУПИТЬ",
+    sureTitle:"ВЫ УВЕРЕНЫ?", confirmText:"Вы собираетесь совершить покупку.", yesBuy:"ДА, КУПИТЬ", cancel:"ОТМЕНА", leftClick:"ЛЕВАЯ КНОПКА", sprintKey:"КНОПКА СПРИНТА",
+    account:"👤 АККАУНТ", friends:"👥 ДРУЗЬЯ", user:"ИМЯ ПОЛЬЗОВАТЕЛЯ", pass:"ПАРОЛЬ", login:"ВОЙТИ", register:"РЕГИСТРАЦИЯ", autoSave:"✓ АВТОСОХРАНЕНИЕ ВКЛЮЧЕНО", changeUser:"✏️ СМЕНИТЬ ИМЯ",
+    nameInUse: "⚠️ ЭТО ИМЯ УЖЕ ЗАНЯТО", accountNotFound: "❌ АККАУНТ С ТАКИМ ИМЕНЕМ НЕ НАЙДЕН", wrongPassword: "❌ НЕВЕРНЫЙ ПАРОЛЬ", loginOk: "✅ ВХОД ВЫПОЛНЕН. ВСЕ ДАННЫЕ ЗАГРУЖЕНЫ.", registerOk: "✅ АККАУНТ СОЗДАН И СОХРАНЁН.", fillFields: "⚠️ ВВЕДИТЕ ИМЯ И ПАРОЛЬ.",
+    proBtn:"🏆 САМЫЙ ПРО-ИГРОК", rivalsTitle:"ОБНАРУЖЕННЫЕ СОПЕРНИКИ", logout:"ВЫЙТИ", addFriend:"ДОБАВИТЬ ДРУГА ПО ИМЕНИ", send:"ОТПРАВИТЬ", friendsList:"СПИСОК ДРУЗЕЙ", chat:"💬 ЧАТ",
+    removeDM:"🙈 СКРЫТЬ ЛС", deleteFriend:"🗑️ УДАЛИТЬ ДРУГА", blockFriend:"🚫 ЗАБЛОКИРОВАТЬ", sendChat:"ОТПРАВИТЬ", backFriends:"К ДРУЗЬЯМ", blockedMsg:"❌ Сообщение не отправлено. Вы заблокированы или удалены этим пользователем.",
+    notifTitle:"УВЕДОМЛЕНИЕ", notifBlocked:"заблокировал/удалил вас.", notifReq:"отправил вам запрос в друзья", friendsSettingsTitle:"НАСТРОЙКИ ДРУЗЕЙ", notifSwitch:"УВЕДОМЛЕНИЯ О ЗАПРОСАХ", msgSwitch:"РАЗРЕШИТЬ СООБЩЕНИЯ", muteMsgSwitch:"ОТКЛЮЧИТЬ ЗВУК СООБЩЕНИЙ",
+    yes:"ДА", no:"НЕТ", confirmDelete:"Удалить этого друга?", confirmBlock:"Заблокировать этого друга?", noVisibleFriends:"Нет видимых друзей.", mustAuth:"Войдите, чтобы использовать друзей.",
+    usernamePlaceholder:"Ваше имя...", exactUser:"Точное имя...", messagePlaceholder:"Введите сообщение...", chatWith:"ЧАТ С", cannotSelf:"Нельзя добавить себя.", requestSent:"Запрос в друзья отправлен пользователю", fillFields:"Заполните имя и пароль.",
+    registerOk:"✓ Аккаунт создан! Автосохранение включено.", blockedSetting:"Сообщения отключены в настройках.", coinsNeeded:"Нужно 100 монет для смены имени.", notEnoughCoins:"Недостаточно монет!", notEnoughGems:"Недостаточно самоцветов!",
+    friendResponse:"Привет! Я готов играть в VOIDSTRIKE. Эта игра была крутой!", helloResponse:"Привет! Как дела в VOIDSTRIKE?", levelResponse:"Мой рекорд очень сильный! Давай попробуем побить его.", bombResponse:"Плазменная бомба — моя любимая!",
+    bombs:{naranja:{name:"ОРАНЖЕВАЯ БОМБА",desc:"Быстрая стандартная бомба."},vacio:{name:"БОМБА ПУСТОТЫ",desc:"Запускает мощные снаряды с красными взрывами и уничтожает более 6 соперников."},rara:{name:"РЕДКАЯ БОМБА (ЗЕЛЁНАЯ)",desc:"Уничтожает более 2 соперников."},legendaria:{name:"ЛЕГЕНДАРНАЯ БОМБА (ЖЁЛТАЯ)",desc:"Уничтожает более 5 соперников."},plasma:{name:"ПЛАЗМЕННАЯ БОМБА (СИНЯЯ)",desc:"САМАЯ СИЛЬНАЯ! Уничтожает более 7 соперников."}},
+    skins:{morado:{name:"ФИОЛЕТОВАЯ СТРЕЛА",desc:"Бесплатный стандартный скин."},multicolor:{name:"РАЗНОЦВЕТНЫЙ СКИН",desc:"Постоянно меняет цвет."},amarillo:{name:"ЖЁЛТАЯ СТРЕЛА",desc:"Очень яркая анимация."},azul:{name:"СИНЯЯ СТРЕЛА",desc:"Чистая плазменная энергия."},verde:{name:"ЗЕЛЁНАЯ СТРЕЛА",desc:"Радиоактивный стиль."},rojo:{name:"КРАСНАЯ СТРЕЛА",desc:"Разрушительный огонь."}},
+    speeds:{morada:{name:"ФИОЛЕТОВАЯ СКОРОСТЬ",desc:"Бесплатная стандартная."},roja:{name:"КРАСНАЯ СКОРОСТЬ",desc:"ЛУЧШАЯ В ИГРЕ! Сверхбыстрая."},rosa:{name:"РОЗОВАЯ СКОРОСТЬ",desc:"Манёвренная скорость."},azul:{name:"СИНЯЯ СКОРОСТЬ",desc:"Сверхзвуковая скорость."},naranja:{name:"ОРАНЖЕВАЯ СКОРОСТЬ",desc:"Суперускорение."},verde:{name:"ЗЕЛЁНАЯ СКОРОСТЬ",desc:"Высокая скорость."}}
+  }
+
+};
+
+
+
+const _translationExtras = {
+  "ESPAÑOL": {noVisibleFriends:"No tienes amigos visibles.",mustAuth:"Debes iniciar sesión para usar la sección de Amigos.",usernamePlaceholder:"Tu usuario...",exactUser:"Usuario exacto...",messagePlaceholder:"Escribe un mensaje...",chatWith:"CHAT CON",cannotSelf:"No puedes añadirte a ti mismo.",requestSent:"Solicitud de amistad enviada a",fillFields:"Por favor rellena usuario y contraseña.",registerOk:"¡Cuenta registrada con éxito! Autoguardado activado.",blockedSetting:"Tienes los mensajes desactivados en configuración.",coinsNeeded:"Necesitas 100 monedas para cambiar tu usuario.",notEnoughCoins:"¡No tienes suficientes monedas!",notEnoughGems:"¡No tienes suficientes gemas!",friendResponse:"¡Hola! Estoy listo para jugar a VOIDSTRIKE. ¡Esa partida estuvo genial!",helloResponse:"¡Buenas! ¿Cómo vas en VOIDSTRIKE?",levelResponse:"¡Mi récord es brutal! Vamos a intentar superarlo juntas.",bombResponse:"La Bomba de Plasma es mi favorita sin duda."},
+  "ENGLISH": {noVisibleFriends:"No visible friends.",mustAuth:"You must log in to use Friends.",usernamePlaceholder:"Your username...",exactUser:"Exact username...",messagePlaceholder:"Write a message...",chatWith:"CHAT WITH",cannotSelf:"You cannot add yourself.",requestSent:"Friend request sent to",fillFields:"Please fill in username and password.",registerOk:"✓ Account registered successfully! Auto-save enabled.",blockedSetting:"Messages are disabled in settings.",coinsNeeded:"You need 100 coins to change your username.",notEnoughCoins:"Not enough coins!",notEnoughGems:"Not enough gems!",friendResponse:"Hi! I'm ready to play VOIDSTRIKE. That match was awesome!",helloResponse:"Hey! How are you doing in VOIDSTRIKE?",levelResponse:"My record is brutal! Let's try to beat it together.",bombResponse:"The Plasma Bomb is definitely my favorite."}
+};
+Object.keys(_translationExtras).forEach(k=>Object.assign(translations[k],_translationExtras[k]));
+
+const _universalLanguageText = {
+  "ESPAÑOL":{online:"🌐 MODO ONLINE (BLOQUEADO)",arrows:"FLECHAS",record:"RECORD",userLevel:"NIVEL",rivalNames:["Rival Rojo","Rival Azul","Gigante Morado","Ultra Rojo","Blanco Pequeño","Jefe Verde"]},
+  "ENGLISH":{online:"🌐 ONLINE MODE (LOCKED)",arrows:"ARROWS",record:"RECORD",userLevel:"LEVEL",rivalNames:["Red Rival","Blue Rival","Purple Giant","Ultra Red","Tiny White","Green Boss"]},
+  "CHINO":{online:"🌐 在线模式（锁定）",arrows:"方向键",record:"记录",userLevel:"等级",rivalNames:["红色对手","蓝色对手","紫色巨人","超级红色","白色小型敌人","绿色首领"]},
+  "JAPONES":{online:"🌐 オンラインモード（ロック中）",arrows:"矢印キー",record:"記録",userLevel:"レベル",rivalNames:["赤いライバル","青いライバル","紫の巨人","ウルトラレッド","白い小型敵","緑のボス"]},
+  "ESPAÑOL LATINOAMERICANO":{online:"🌐 MODO ONLINE (BLOQUEADO)",arrows:"FLECHAS",record:"RÉCORD",userLevel:"NIVEL",rivalNames:["Rival Rojo","Rival Azul","Gigante Morado","Ultra Rojo","Blanco Pequeño","Jefe Verde"]},
+  "ARABE":{online:"🌐 الوضع عبر الإنترنت (مقفل)",arrows:"الأسهم",record:"الرقم القياسي",userLevel:"المستوى",rivalNames:["الخصم الأحمر","الخصم الأزرق","العملاق البنفسجي","الأحمر الفائق","الأبيض الصغير","الزعيم الأخضر"]},
+  "FRANCES":{online:"🌐 MODE EN LIGNE (VERROUILLÉ)",arrows:"FLÈCHES",record:"RECORD",userLevel:"NIVEAU",rivalNames:["Rival rouge","Rival bleu","Géant violet","Ultra rouge","Petit blanc","Boss vert"]},
+  "RUSO":{online:"🌐 ОНЛАЙН-РЕЖИМ (ЗАБЛОКИРОВАН)",arrows:"СТРЕЛКИ",record:"РЕКОРД",userLevel:"УРОВЕНЬ",rivalNames:["Красный соперник","Синий соперник","Фиолетовый гигант","Ультра-красный","Маленький белый","Зелёный босс"]}
+};
+Object.keys(_universalLanguageText).forEach(k=>Object.assign(translations[k],_universalLanguageText[k]));
+
+let currentLang = localStorage.getItem('v_language') || "ESPAÑOL";
+
+function setLanguage(l){
+  currentLang = translations[l] ? l : "ESPAÑOL";
+  localStorage.setItem('v_language', currentLang);
+  document.documentElement.dir = currentLang === 'ARABE' ? 'rtl' : 'ltr';
+  const t = translations[currentLang] || translations["ESPAÑOL"];
+  const setText=(id,key)=>{const e=document.getElementById(id);if(e&&t[key]!=null)e.textContent=t[key];};
+  const setHTML=(id,key)=>{const e=document.getElementById(id);if(e&&t[key]!=null)e.innerHTML=t[key];};
+  const setPH=(id,key)=>{const e=document.getElementById(id);if(e&&t[key]!=null)e.placeholder=t[key];};
+
+  document.querySelector(".pauseGlitch").textContent=t.system;
+  document.querySelector(".pauseBox h2").textContent=t.pause;
+  setText("resume","resume"); setText("onlineBtn","online"); setText("accountBtn","account"); setText("settingsBtn","settings");
+  setText("shopButton","shop"); setText("skinsPauseBtn","skinsAndLib");
+  setText("controlsBtn","controls"); setText("languageBtn","language"); setText("soundsBtn","sounds");
+  document.querySelector("#settingsPanel h3").textContent=t.settings;
+  document.querySelector("#controlsPanel h3").textContent=t.controls;
+  document.querySelector("#languagePanel h3").textContent=t.language;
+  document.querySelector("#soundsPanel h3").textContent=t.sounds;
+  document.querySelector("#skinsPausePanel h3").textContent=t.skinsPauseTitle;
+  setText("skinsPauseDesc","skinsPauseDesc");
+  setText("btnGoToSkinsShop","shipSkinsBtn"); setText("btnGoToBombsShop","bombsLibBtn"); setText("btnGoToSpeedShop","speedLibBtn");
+
+  const rows=document.querySelectorAll("#controlsPanel .controlRow");
+  if(rows.length>=5){
+    rows[0].querySelector("span").textContent=t.move; rows[1].querySelector("span").textContent=t.move;
+    rows[2].querySelector("b").textContent=t.leftClick; rows[2].querySelector("span").textContent=t.shoot;
+    rows[3].querySelector("span").textContent=t.pauseControl; rows[4].querySelector("b").textContent=t.sprintKey; rows[4].querySelector("span").textContent=t.mobile;
+  }
+  ["backControls","backSettings","backLanguage","backSounds","backSkinsPause","backAccount","backFriends"].forEach(id=>setText(id,"back"));
+  setText("backChat","backFriends");
+  setText("lblVolIntro","introVol"); setText("lblVolMusic","gameVol"); setText("lblVolSfx","sfxVol"); setText("lblVolExplosion","explosionVol");
+
+  setText("accountTitle","account"); setText("accountFriendsBtn","friends"); setText("lblUser","user"); setText("lblPass","pass");
+  setText("btnLogin","login"); setText("btnRegister","register"); setText("lblAutoSave","autoSave"); setText("btnShowLeaderboard","proBtn");
+  setText("lblRivalsTitle","rivalsTitle"); setText("btnLogout","logout"); setText("btnEditUsername","changeUser");
+
+  setText("friendsTitle","friends"); setText("lblAddFriend","addFriend"); setText("btnSendFriendReq","send"); setText("lblFriendsList","friendsList");
+  setText("btnToggleDM","removeDM"); setText("btnDeleteFriend","deleteFriend"); setText("btnBlockFriend","blockFriend"); setText("btnSendChat","sendChat");
+  setText("lblFriendsSettingsTitle","friendsSettingsTitle"); setText("lblNotifSwitch","notifSwitch"); setText("lblMsgSwitch","msgSwitch"); setText("lblMuteMsgSwitch","muteMsgSwitch");
+  setText("btnConfirmYes","yes"); setText("btnConfirmNo","no");
+  setPH("authUsername","usernamePlaceholder"); setPH("friendSearchInput","exactUser"); setPH("chatInput","messagePlaceholder");
+  setText("friendsMustAuth","mustAuth");
+  const chatTitle=document.getElementById("chatWithTitle");
+  if(chatTitle && activeChatFriend) chatTitle.textContent=t.chatWith+" "+activeChatFriend;
+
+  updateMuteBtnText();
+  document.querySelector(".tip").innerHTML='<kbd>WASD</kbd> / <kbd>'+(t.arrows||"FLECHAS")+'</kbd> '+t.tip;
+  document.querySelector(".stats").innerHTML=t.score+' <span id="score">'+score+'</span><br>'+t.energy+'<div class="bar"><div class="fill" id="energy" style="width:'+Math.max(0,energy)+'%"></div></div>';
+  setText("play","startButton"); document.querySelector("#start .sub").textContent=t.startSub;
+  document.querySelector("#gameover .sub").innerHTML=t.score+': <span id="final">'+score+'</span>';
+  document.querySelector("#gameover h1").textContent=t.fallen; setText("again","again"); setText("levelLabel","levelLabel");
+  setText("introPresentsText","presents"); setText("introSubText","cityObserving"); setText("installBtn","installApp"); setHTML("iosInstallText","iosInstall");
+  setText("mobileFire","fireBtn"); setText("mobileSprint","sprintBtn");
+  document.querySelector(".shopTitle").textContent=t.shopTitle; setText("tabBombs","tabBombs"); setText("tabSkins","tabSkins"); setText("tabSpeed","tabSpeed"); setText("shopClose","back");
+  document.querySelector(".confirmBox h2").textContent=t.sureTitle; setText("confirmYes","yesBuy"); setText("confirmNo","cancel");
+
+  
+  renderShop(); updateAccountPanel(); updateFriendsPanel(); updateCoins();
+}
+
+function updateCoins(){
+  const elCoins=document.getElementById("coins"); if(elCoins) elCoins.textContent=coins;
+  const elGems=document.getElementById("gems"); if(elGems) elGems.textContent=gems;
+  const bCoins=document.getElementById('shopCoins'); if(bCoins) bCoins.textContent=coins;
+  const bGems=document.getElementById('shopGems'); if(bGems) bGems.textContent=gems;
+}
+
+function addCoins(n,x,y){
+  coins+=n; saveEconomy(); updateCoins();
+  const hud=document.getElementById("coinHud");
+  if(hud){hud.classList.remove("bump"); void hud.offsetWidth; hud.classList.add("bump");}
+  if(x!=null&&y!=null){
+    const f=document.createElement("div"); f.className="coinFloat"; f.textContent="+"+n+" 🪙";
+    f.style.left=x+"px"; f.style.top=y+"px"; document.body.appendChild(f);
+    setTimeout(()=>f.remove(),900);
+  }
+}
+
+function addGems(n,x,y){
+  gems+=n; saveEconomy(); updateCoins();
+  const hud=document.getElementById("coinHud");
+  if(hud){hud.classList.remove("bump"); void hud.offsetWidth; hud.classList.add("bump");}
+  if(x!=null&&y!=null){
+    const f=document.createElement("div"); f.className="gemFloat"; f.textContent="+"+n+" 💎";
+    f.style.left=x+"px"; f.style.top=y+"px"; document.body.appendChild(f);
+    setTimeout(()=>f.remove(),900);
+  }
+}
+
+const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');
+function moveJoystick(e){
+ const r=joystick.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+ const px=(e.touches?e.touches[0].clientX:e.clientX)-cx;
+ const py=(e.touches?e.touches[0].clientY:e.clientY)-cy;
+ const max=48, len=Math.hypot(px,py), k=len>max?max/len:1;
+ const x=px*k,y=py*k;
+ stick.style.transform=`translate(${x}px,${y}px)`;
+ touchDX=x/max;touchDY=y/max;
+}
+function releaseJoystick(){
+ stick.style.transform='translate(0,0)';touchDX=touchDY=0;
+}
+joystick.addEventListener('touchstart',e=>{e.preventDefault();moveJoystick(e)},{passive:false});
+joystick.addEventListener('touchmove',e=>{e.preventDefault();moveJoystick(e)},{passive:false});
+joystick.addEventListener('touchend',e=>{e.preventDefault();releaseJoystick()},{passive:false});
+joystick.addEventListener('touchcancel',releaseJoystick);
+
+
+const mFire = document.getElementById('mobileFire');
+const mSprint = document.getElementById('mobileSprint');
+mFire.addEventListener('touchstart', e=>{ e.preventDefault(); fireBomb(); },{passive:false});
+mSprint.addEventListener('touchstart', e=>{ e.preventDefault(); mobileSprintActive=true; mSprint.classList.add('activeSprint'); },{passive:false});
+mSprint.addEventListener('touchend', e=>{ e.preventDefault(); mobileSprintActive=false; mSprint.classList.remove('activeSprint'); },{passive:false});
+
+function resize(){
+ dpr=Math.min(devicePixelRatio||1,2); W=innerWidth;H=innerHeight;
+ canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ stars=Array.from({length:130},()=>({x:Math.random()*W,y:Math.random()*H,z:Math.random()*2+0.2}));
+}
+addEventListener('resize',resize);resize();
+
+function reset(){
+ player={x:W/2,y:H/2,r:13,vx:0,vy:0};
+ enemies=[];orbs=[];particles=[];bombs=[];explosions=[];score=0;energy=100;spawn=0;level=1;levelKills=0;levelTarget=7;document.getElementById("level").textContent="1";
+ for(let i=0;i<7;i++) spawnEnemy();
+}
+
+function spawnEnemy(forceBoss = false){
+ const side=Math.floor(Math.random()*4), m=60;
+ let x=side===0?-m:side===1?W+m:Math.random()*W;
+ let y=side===2?-m:side===3?H+m:Math.random()*H;
+ 
+ let type = 'normal';
+ let hp = 1;
+ let size = 12 + Math.random() * 10;
+ let speed = 55 + Math.random() * 35;
+ let color = '#ff1744';
+
+ if (forceBoss || (level === 50 && enemies.filter(e=>e.type==='boss_green').length === 0)) {
+   type = 'boss_green'; hp = 40; size = 65; speed = 40; color = '#00ff33';
+ } else {
+   const rand = Math.random() * 100;
+   if (rand < 2.0) {
+     type = 'white_tiny'; hp = 5; size = 6; speed = 80; color = '#ffffff';
+   } else if (rand < 2.5) {
+     type = 'ultra_red'; hp = 30; size = 32; speed = 35; color = '#ff0033';
+   } else if (rand < 3.5) {
+     type = 'giant_purple'; hp = 10; size = 25; speed = 42; color = '#a000ff';
+   } else if (rand < 5.0) {
+     type = 'blue'; hp = 5; size = 18; speed = 65; color = '#00eaff';
+   }
+ }
+
+ discoveredRivals[type] = true;
+ saveEconomy();
+
+ enemies.push({x,y,r:size,s:speed,ang:Math.random()*7,type,hp,maxHp:hp,color});
+}
+
+function orb(){
+ orbs.push({x:60+Math.random()*(W-120),y:90+Math.random()*(H-150),r:7,p:Math.random()*7});
+}
+for(let i=0;i<10;i++)orb();
+
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+addEventListener('mousedown',e=>{
+  initAudio();
+  if(e.button===0&&running&&!paused) fireBomb();
+});
+
+function fireBomb(){
+ initAudio();
+ const moving=Math.hypot(player.vx,player.vy)>5;const a=moving?Math.atan2(player.vy,player.vx):-Math.PI/2;
+ const bType = activeBomb;
+ const isPlasma = (bType === 'plasma');
+ const isVacio = (bType === 'vacio');
+ const isLegendary = (bType === 'legendaria');
+ const isRare = (bType === 'rara');
+ 
+ bombs.push({
+   x:player.x,y:player.y,
+   vx:Math.cos(a)*760,vy:Math.sin(a)*760,
+   r:isPlasma?15:isVacio?14:isLegendary?11:isRare?9:8,
+   life:1.7,rot:0,
+   type:bType
+ });
+ playSynthSound('shoot');
+ const bCol = isPlasma?'#00eaff':isVacio?'#ff0033':isLegendary?'#ffff00':isRare?'#00ff66':'#ff7a00';
+ burst(player.x,player.y,isPlasma||isVacio?15:10,bCol);
+}
+
+function explode(x,y,bType){
+ playSynthSound('explosion');
+ const isPlasma = (bType === 'plasma');
+ const isVacio = (bType === 'vacio');
+ const isLegendary = (bType === 'legendaria');
+ const isRare = (bType === 'rara');
+ 
+ const radius = isPlasma?320:isVacio?250:isLegendary?210:isRare?125:85;
+ 
+ explosions.push({x,y,r:10,life:.55,radius,type:bType});
+ const col = isPlasma?'#00eaff':isVacio?'#ff0033':isLegendary?'#ffff00':isRare?'#00ff66':'#ff7a00';
+ burst(x,y,isPlasma?140:isVacio?110:95,col);
+ burst(x,y,isPlasma?70:isVacio?50:40,'#ffe600');
+}
+
+function showLevel(){
+ const h=document.getElementById('levelHud');
+ document.getElementById('level').textContent=level;
+ if(level > userRecord) {
+   userRecord = level;
+   saveEconomy();
+ }
+ h.classList.remove('show'); void h.offsetWidth; h.classList.add('show');
+}
+
+addEventListener('keydown',e=>{
+ if(e.key==='Escape' && running){
+   paused=!paused;
+   document.getElementById('pauseMenu').style.display=paused?'flex':'none';
+   if(paused){
+     mFire.style.display='none';
+     mSprint.style.display='none';
+     touchDX=touchDY=0;
+     hideAllPausePanels();
+     document.querySelector('.pauseButtons').style.display='flex';
+   } else {
+     last=performance.now();
+     mFire.style.display='block';
+     mSprint.style.display='block';
+   }
+ }
+});
+
+function hideAllPausePanels(){
+  document.getElementById('controlsPanel').style.display='none';
+  document.getElementById('languagePanel').style.display='none';
+  document.getElementById('soundsPanel').style.display='none';
+  document.getElementById('settingsPanel').style.display='none';
+  document.getElementById('skinsPausePanel').style.display='none';
+  document.getElementById('accountPanel').style.display='none';
+  document.getElementById('friendsPanel').style.display='none';
+  document.getElementById('chatPanel').style.display='none';
+  document.getElementById('friendsSettingsPanel').style.display='none';
+  document.getElementById('confirmModal').style.display='none';
+}
+
+document.getElementById('resume').onclick=()=>{
+ paused=false;document.getElementById('pauseMenu').style.display='none';last=performance.now();
+ mFire.style.display='block';
+ mSprint.style.display='block';
+};
+document.getElementById('settingsBtn').onclick=()=>{
+ document.querySelector('.pauseButtons').style.display='none';
+ document.getElementById('settingsPanel').style.display='block';
+};
+document.getElementById('skinsPauseBtn').onclick=()=>{
+ document.querySelector('.pauseButtons').style.display='none';
+ document.getElementById('skinsPausePanel').style.display='block';
+};
+document.getElementById('accountBtn').onclick=()=>{
+ document.querySelector('.pauseButtons').style.display='none';
+ updateAccountPanel();
+ document.getElementById('accountPanel').style.display='block';
+};
+document.getElementById('settingsFriendsBtn').onclick=()=>{
+ document.getElementById('settingsPanel').style.display='none';
+ document.getElementById('friendsSettingsPanel').style.display='block';
+};
+
+document.getElementById('btnGoToSkinsShop').onclick=()=>{ document.getElementById('pauseMenu').style.display='none'; openShop('skins'); };
+document.getElementById('btnGoToBombsShop').onclick=()=>{ document.getElementById('pauseMenu').style.display='none'; openShop('bombs'); };
+document.getElementById('btnGoToSpeedShop').onclick=()=>{ document.getElementById('pauseMenu').style.display='none'; openShop('speed'); };
+
+document.getElementById('backSkinsPause').onclick=()=>{ document.getElementById('skinsPausePanel').style.display='none'; document.querySelector('.pauseButtons').style.display='flex'; };
+document.getElementById('backAccount').onclick=()=>{ document.getElementById('accountPanel').style.display='none'; document.querySelector('.pauseButtons').style.display='flex'; };
+document.getElementById('backFriends').onclick=()=>{ document.getElementById('friendsPanel').style.display='none'; updateAccountPanel(); document.getElementById('accountPanel').style.display='block'; };
+document.getElementById('backChat').onclick=()=>{ document.getElementById('chatPanel').style.display='none'; document.getElementById('friendsPanel').style.display='block'; };
+document.getElementById('backFriendsSettings').onclick=()=>{ document.getElementById('friendsSettingsPanel').style.display='none'; document.getElementById('settingsPanel').style.display='block'; };
+
+document.getElementById('controlsBtn').onclick=()=>{ document.getElementById('settingsPanel').style.display='none'; document.getElementById('controlsPanel').style.display='block'; };
+document.getElementById('languageBtn').onclick=()=>{ document.getElementById('settingsPanel').style.display='none'; document.getElementById('languagePanel').style.display='block'; };
+document.getElementById('soundsBtn').onclick=()=>{ document.getElementById('settingsPanel').style.display='none'; document.getElementById('soundsPanel').style.display='block'; };
+
+const setupLangBtn = (id, langKey) => {
+  document.getElementById(id).onclick = () => {
+    setLanguage(langKey);
+    updateCoins();
+    document.getElementById('languagePanel').style.display='none';
+    document.getElementById('settingsPanel').style.display='block';
+  };
+};
+
+setupLangBtn('btnEs', 'ESPAÑOL');
+setupLangBtn('btnEn', 'ENGLISH');
+setupLangBtn('btnZh', 'CHINO');
+setupLangBtn('btnJa', 'JAPONES');
+setupLangBtn('btnEsLat', 'ESPAÑOL LATINOAMERICANO');
+setupLangBtn('btnAr', 'ARABE');
+setupLangBtn('btnFr', 'FRANCES');
+setupLangBtn('btnRu', 'RUSO');
+
+document.getElementById('backLanguage').onclick=()=>{ document.getElementById('languagePanel').style.display='none'; document.getElementById('settingsPanel').style.display='block'; };
+document.getElementById('backControls').onclick=()=>{ document.getElementById('controlsPanel').style.display='none'; document.getElementById('settingsPanel').style.display='block'; };
+document.getElementById('backSounds').onclick=()=>{ document.getElementById('soundsPanel').style.display='none'; document.getElementById('settingsPanel').style.display='block'; };
+document.getElementById('backSettings').onclick=()=>{ document.getElementById('settingsPanel').style.display='none'; document.querySelector('.pauseButtons').style.display='flex'; };
+
+
+const btnMute = document.getElementById('btnToggleMute');
+function updateMuteBtnText() {
+  const t = translations[currentLang] || translations["ESPAÑOL"];
+  if (isAllMuted) {
+    btnMute.textContent = t.muteOn;
+    btnMute.classList.add('muted');
+  } else {
+    btnMute.textContent = t.muteOff;
+    btnMute.classList.remove('muted');
+  }
+}
+btnMute.onclick = () => {
+  isAllMuted = !isAllMuted;
+  saveSoundVols();
+  updateMuteBtnText();
+};
+
+document.getElementById('volIntro').addEventListener('input', e => { soundVols.intro = parseFloat(e.target.value); saveSoundVols(); });
+document.getElementById('volMusic').addEventListener('input', e => { soundVols.music = parseFloat(e.target.value); saveSoundVols(); });
+document.getElementById('volSfx').addEventListener('input', e => { soundVols.sfx = parseFloat(e.target.value); saveSoundVols(); });
+document.getElementById('volExplosion').addEventListener('input', e => { soundVols.explosion = parseFloat(e.target.value); saveSoundVols(); });
+
+
+function normalizeAccountName(name){ return String(name || '').trim().toLowerCase(); }
+function accountMessage(key, fallback){ const t=translations[currentLang]||translations['ESPAÑOL']; return t[key]||fallback; }
+function saveCurrentAccountSnapshot(){ if(userAccount){ saveEconomy(); } }
+function loadAccountData(acc){
+  userAccount = JSON.parse(JSON.stringify(acc));
+  coins = Number(acc.coins ?? 0); gems = Number(acc.gems ?? 0); userRecord = Number(acc.record ?? 1);
+  ownedSkins = Array.isArray(acc.ownedSkins) ? acc.ownedSkins : ['morado'];
+  activeSkin = acc.activeSkin || 'morado';
+  ownedBombs = Array.isArray(acc.ownedBombs) ? acc.ownedBombs : ['naranja'];
+  activeBomb = acc.activeBomb || 'naranja';
+  ownedSpeeds = Array.isArray(acc.ownedSpeeds) ? acc.ownedSpeeds : ['morada'];
+  activeSpeed = acc.activeSpeed || 'morada';
+  discoveredRivals = acc.discoveredRivals || {normal:true};
+  friendsSettings = acc.friendsSettings || {notifs:true,messages:true,mute:false};
+  friendsList = Array.isArray(acc.friends) ? acc.friends : [];
+  blockedFriends = Array.isArray(acc.blocked) ? acc.blocked : [];
+  hiddenDMs = Array.isArray(acc.hiddenDMs) ? acc.hiddenDMs : [];
+  chatMessages = acc.chats || {};
+  nameChangeCount = Number(acc.nameChangeCount || 0);
+  localStorage.setItem('voidstrikeAccount', JSON.stringify(userAccount));
+  localStorage.setItem('voidstrikeCoins',String(coins)); localStorage.setItem('voidstrikeGems',String(gems));
+  localStorage.setItem('voidstrikeSkins',JSON.stringify(ownedSkins)); localStorage.setItem('voidstrikeActiveSkin',activeSkin);
+  localStorage.setItem('voidstrikeBombs',JSON.stringify(ownedBombs)); localStorage.setItem('voidstrikeActiveBomb',activeBomb);
+  localStorage.setItem('voidstrikeSpeeds',JSON.stringify(ownedSpeeds)); localStorage.setItem('voidstrikeActiveSpeed',activeSpeed);
+  localStorage.setItem('voidstrikeRecord',String(userRecord)); localStorage.setItem('voidstrikeDiscoveredRivals',JSON.stringify(discoveredRivals));
+  localStorage.setItem('voidstrikeFriendsSettings',JSON.stringify(friendsSettings)); localStorage.setItem('voidstrikeFriends',JSON.stringify(friendsList));
+  localStorage.setItem('voidstrikeBlocked',JSON.stringify(blockedFriends)); localStorage.setItem('voidstrikeHiddenDMs',JSON.stringify(hiddenDMs)); localStorage.setItem('voidstrikeChats',JSON.stringify(chatMessages));
+  localStorage.setItem('voidstrikeNameChanges',String(nameChangeCount));
+}
+function authFeedback(type){
+  const box=document.getElementById('accountAuthBox'); if(!box) return;
+  let el=document.getElementById('authFeedback');
+  if(!el){ el=document.createElement('div'); el.id='authFeedback'; el.style.cssText='margin:10px 0;padding:10px;border-radius:8px;font-size:13px;font-weight:bold;text-align:center;animation:authPop .3s ease both;'; box.insertBefore(el,document.getElementById('btnLogin')); }
+  const t=translations[currentLang]||translations['ESPAÑOL'];
+  el.textContent=t[type]||''; el.style.display='block'; el.className='authFeedback '+type;
+}
+
+document.getElementById('btnLogin').onclick = () => {
+  const u = document.getElementById('authUsername').value.trim();
+  const p = document.getElementById('authPassword').value;
+  if(!u || !p) return authFeedback('fillFields');
+  const key=normalizeAccountName(u);
+  const acc=voidstrikeAccounts[key];
+  if(!acc) return authFeedback('accountNotFound');
+  if(acc.password !== p) return authFeedback('wrongPassword');
+  saveCurrentAccountSnapshot();
+  loadAccountData(acc);
+  authFeedback('loginOk');
+  setTimeout(()=>{ updateAccountPanel(); updateUserTopHud(); },350);
+};
+
+document.getElementById('btnRegister').onclick = () => {
+  const u = document.getElementById('authUsername').value.trim();
+  const p = document.getElementById('authPassword').value;
+  if(!u || !p) return authFeedback('fillFields');
+  const key=normalizeAccountName(u);
+  if(voidstrikeAccounts[key]) return authFeedback('nameInUse');
+  const acc={username:u,password:p,avatar:null,coins:0,gems:0,record:1,ownedSkins:['morado'],activeSkin:'morado',ownedBombs:['naranja'],activeBomb:'naranja',ownedSpeeds:['morada'],activeSpeed:'morada',discoveredRivals:{normal:true},friendsSettings:{notifs:true,messages:true,mute:false},friends:[],blocked:[],hiddenDMs:[],chats:{},nameChangeCount:0};
+  voidstrikeAccounts[key]=acc; localStorage.setItem('voidstrikeAccounts',JSON.stringify(voidstrikeAccounts));
+  loadAccountData(acc);
+  saveEconomy();
+  authFeedback('registerOk');
+  setTimeout(()=>{ updateAccountPanel(); updateUserTopHud(); },450);
+};
+
+document.getElementById('btnLogout').onclick = () => {
+  saveCurrentAccountSnapshot();
+  userAccount = null;
+  localStorage.removeItem('voidstrikeAccount');
+  updateAccountPanel();
+  updateUserTopHud();
+};
+
+document.getElementById('btnChangeAvatar').onclick = () => {
+  document.getElementById('avatarFileInput').click();
+};
+
+document.getElementById('avatarFileInput').onchange = (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    userAccount.avatar = evt.target.result;
+    saveEconomy();
+    updateAccountPanel();
+  };
+  reader.readAsDataURL(file);
+};
+
+document.getElementById('btnEditUsername').onclick = () => {
+  const cost = nameChangeCount === 0 ? 0 : 100;
+  if(cost > 0 && coins < cost) return alert((translations[currentLang]||translations['ESPAÑOL']).coinsNeeded || 'Necesitas 100 monedas para cambiar tu usuario.');
+  const newName = prompt('Introduce tu nuevo usuario:', userAccount.username);
+  if(newName && newName.trim() !== ''){
+    const newKey=normalizeAccountName(newName);
+    const oldKey=normalizeAccountName(userAccount.username);
+    if(voidstrikeAccounts[newKey] && newKey !== oldKey) return authFeedback('nameInUse');
+    if(cost > 0) coins -= cost;
+    nameChangeCount++;
+    delete voidstrikeAccounts[oldKey];
+    userAccount.username = newName.trim();
+    voidstrikeAccounts[newKey]=userAccount;
+    localStorage.setItem('voidstrikeAccounts',JSON.stringify(voidstrikeAccounts));
+    localStorage.setItem('voidstrikeNameChanges', String(nameChangeCount));
+    saveEconomy();
+    updateAccountPanel();
+  }
+};
+
+document.getElementById('btnShowLeaderboard').onclick = () => {
+  alert('🏆 MÁS PRO DEL JUEGO:\n\n1. ImadGamer14 — NIVEL 999\n2. ' + (userAccount ? userAccount.username : 'Tú') + ' — NIVEL ' + userRecord + '\n3. VoidRunner — NIVEL 45');
+};
+
+function getPlayerAvatarHTML(acc, size=70) {
+  if (acc && acc.avatar) {
+    return `<img src="${acc.avatar}" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;border:2px solid #00eaff">`;
+  } else {
+    const col = getShipColor(activeSkin);
+    return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" style="border-radius:50%;background:#000;border:2px solid ${col}">
+      <path d="M20 5 L32 35 L20 28 L8 35 Z" fill="${col}"/>
+    </svg>`;
+  }
+}
+
+function updateAccountPanel() {
+  const t = translations[currentLang] || translations["ESPAÑOL"];
+  if(userAccount) {
+    document.getElementById('accountAuthBox').style.display = 'none';
+    document.getElementById('accountProfileBox').style.display = 'block';
+    document.getElementById('profileAvatarDisplay').innerHTML = getPlayerAvatarHTML(userAccount, 70);
+    document.getElementById('profileUsernameDisplay').textContent = userAccount.username;
+    document.getElementById('profileLevelDisplay').textContent = t.levelLabel + ' ' + (t.record||'RECORD') + ': ' + userRecord;
+    
+    const cost = nameChangeCount === 0 ? 'GRATIS' : '100 MONEDAS';
+    document.getElementById('btnEditUsername').textContent = t.changeUser + ' (' + cost + ')';
+    
+    renderRivalIndex();
+  } else {
+    document.getElementById('accountAuthBox').style.display = 'block';
+    document.getElementById('accountProfileBox').style.display = 'none';
+  }
+}
+
+function renderRivalIndex(){
+  const t = translations[currentLang] || translations["ESPAÑOL"];
+  const names = t.rivalNames || ["Rival Rojo","Rival Azul","Gigante Morado","Ultra Rojo","Blanco Pequeño","Jefe Verde"];
+  const rivals = [
+    { type: 'normal', name: names[0], col: '#ff1744' },
+    { type: 'blue', name: names[1], col: '#00eaff' },
+    { type: 'giant_purple', name: names[2], col: '#a000ff' },
+    { type: 'ultra_red', name: names[3], col: '#ff0033' },
+    { type: 'white_tiny', name: names[4], col: '#ffffff' },
+    { type: 'boss_green', name: names[5], col: '#00ff33' }
+  ];
+  const grid = document.getElementById('rivalIndexGrid');
+  grid.innerHTML = '';
+  rivals.forEach(r => {
+    const disc = discoveredRivals[r.type];
+    const card = document.createElement('div');
+    card.className = 'indexCard';
+    card.style.borderColor = disc ? r.col : '#444';
+    card.innerHTML = `<div style="width:16px;height:16px;border-radius:50%;background:${disc ? r.col : '#333'};margin:0 auto"></div>
+      <span style="color:${disc ? '#fff' : '#777'}">${disc ? r.name : '???'}</span>`;
+    grid.appendChild(card);
+  });
+}
+
+function updateUserTopHud() {
+  const hud = document.getElementById('userTopHud');
+  if(userAccount) {
+    hud.style.display = 'flex';
+    document.getElementById('userTopAvatarBox').innerHTML = getPlayerAvatarHTML(userAccount, 32);
+    document.getElementById('userTopName').textContent = userAccount.username;
+    document.getElementById('userTopLevel').textContent = (translations[currentLang]||translations['ESPAÑOL']).userLevel + ' ' + userRecord;
+  } else {
+    hud.style.display = 'none';
+  }
+}
+
+
+function updateFriendsPanel() {
+  const t = translations[currentLang] || translations["ESPAÑOL"];
+  if(!userAccount) {
+    document.getElementById('friendsMustAuth').style.display = 'block';
+    document.getElementById('friendsContent').style.display = 'none';
+    return;
+  }
+  document.getElementById('friendsMustAuth').style.display = 'none';
+  document.getElementById('friendsContent').style.display = 'block';
+  
+  const list = document.getElementById('friendsList');
+  list.innerHTML = '';
+  
+  const visibleFriends = friendsList.filter(f => !hiddenDMs.includes(f));
+  
+  if(visibleFriends.length === 0) {
+    list.innerHTML = '<div style="color:#777;font-size:12px">'+(t.noVisibleFriends||'No tienes amigos visibles.')+'</div>';
+  } else {
+    visibleFriends.forEach(fName => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.05);padding:8px;border-radius:6px;font-size:13px;';
+      const isBlocked = blockedFriends.includes(fName);
+      row.innerHTML = `<span>👤 ${fName} ${isBlocked ? '<b style="color:#e74c3c">(Bloqueado)</b>' : ''}</span> <button style="padding:4px 10px;font-size:11px" onclick="openChat('${fName}')">${t.chat}</button>`;
+      list.appendChild(row);
+    });
+  }
+}
+
+document.getElementById('btnSendFriendReq').onclick = () => {
+  const name = document.getElementById('friendSearchInput').value.trim();
+  if(!name) return;
+  if(name === userAccount.username) return alert(t.cannotSelf || 'No puedes añadirte a ti mismo.');
+  alert((t.requestSent || 'Solicitud de amistad enviada a') + ' ' + name);
+  document.getElementById('friendSearchInput').value = '';
+  
+  setTimeout(() => {
+    triggerFriendRequestNotification(name);
+  }, 1000);
+};
+
+function triggerFriendRequestNotification(fromUser) {
+  if(!friendsSettings.notifs) return;
+  const t = translations[currentLang] || translations["ESPAÑOL"];
+  const notif = document.getElementById('friendNotification');
+  document.getElementById('notifHeader').textContent = t.notifTitle;
+  document.getElementById('notifText').textContent = fromUser + ' ' + t.notifReq;
+  notif.style.display = 'block';
+  
+  let timer = setTimeout(() => {
+    notif.style.display = 'none';
+  }, 5000);
+  
+  notif.onclick = () => {
+    clearTimeout(timer);
+    notif.style.display = 'none';
+    if(!friendsList.includes(fromUser)) {
+      friendsList.push(fromUser);
+      saveEconomy();
+    }
+    if(hiddenDMs.includes(fromUser)) {
+      hiddenDMs = hiddenDMs.filter(f => f !== fromUser);
+      saveEconomy();
+    }
+    if(running && !paused) {
+      paused = true;
+      document.getElementById('pauseMenu').style.display = 'flex';
+    }
+    hideAllPausePanels();
+    openChat(fromUser);
+  };
+}
+
+function triggerBlockNotification(fromUser) {
+  if(!friendsSettings.notifs) return;
+  const t = translations[currentLang] || translations["ESPAÑOL"];
+  const notif = document.getElementById('friendNotification');
+  document.getElementById('notifHeader').textContent = t.notifTitle;
+  document.getElementById('notifText').textContent = fromUser + ' ' + t.notifBlocked;
+  notif.style.display = 'block';
+  setTimeout(() => { notif.style.display = 'none'; }, 5000);
+}
+
+function openChat(friendName) {
+  activeChatFriend = friendName;
+  document.getElementById('friendsPanel').style.display = 'none';
+  document.getElementById('chatPanel').style.display = 'block';
+  document.getElementById('chatWithTitle').textContent = 'CHAT CON ' + friendName;
+  renderChatMessages();
+}
+
+function renderChatMessages() {
+  if(!activeChatFriend) return;
+  const box = document.getElementById('chatMessagesBox');
+  box.innerHTML = '';
+  const msgs = chatMessages[activeChatFriend] || [];
+  msgs.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'chatMsg ' + (m.system ? 'system' : m.me ? 'me' : '');
+    div.textContent = m.text;
+    box.appendChild(div);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+document.getElementById('btnSendChat').onclick = () => {
+  const t = translations[currentLang] || translations["ESPAÑOL"];
+  if(!friendsSettings.messages) return alert((translations[currentLang]||translations['ESPAÑOL']).blockedSetting || 'Tienes los mensajes desactivados en configuración.');
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if(!text || !activeChatFriend) return;
+  
+  if(!chatMessages[activeChatFriend]) chatMessages[activeChatFriend] = [];
+  
+  if(blockedFriends.includes(activeChatFriend)) {
+    chatMessages[activeChatFriend].push({ system: true, text: t.blockedMsg });
+    renderChatMessages();
+    input.value = '';
+    return;
+  }
+  
+  chatMessages[activeChatFriend].push({ me: true, text });
+  saveEconomy();
+  renderChatMessages();
+  input.value = '';
+  
+  
+  setTimeout(() => {
+    if(!friendsSettings.mute && !blockedFriends.includes(activeChatFriend)) {
+      let responseText = t.friendResponse || "¡Hola! Estoy listo para jugar a VOIDSTRIKE. ¡Esa partida estuvo genial!";
+      if(text.toLowerCase().includes("hola")) responseText = t.helloResponse || responseText;
+      else if(text.toLowerCase().includes("nivel")) responseText = t.levelResponse || responseText;
+      else if(text.toLowerCase().includes("bomba")) responseText = t.bombResponse || responseText;
+      
+      chatMessages[activeChatFriend].push({ me: false, text: responseText });
+      
+      if(hiddenDMs.includes(activeChatFriend)) {
+        hiddenDMs = hiddenDMs.filter(f => f !== activeChatFriend);
+      }
+      
+      saveEconomy();
+      if(document.getElementById('chatPanel').style.display === 'block' && activeChatFriend === activeChatFriend) {
+        renderChatMessages();
+      }
+    }
+  }, 1200);
+};
+
+
+document.getElementById('btnToggleDM').onclick = () => {
+  if(!activeChatFriend) return;
+  if(!hiddenDMs.includes(activeChatFriend)) {
+    hiddenDMs.push(activeChatFriend);
+    saveEconomy();
+  }
+  document.getElementById('chatPanel').style.display = 'none';
+  updateFriendsPanel();
+  document.getElementById('friendsPanel').style.display = 'block';
+};
+
+function showConfirmModal(titleKey, textKey, onYes) {
+  const t = translations[currentLang] || translations["ESPAÑOL"];
+  document.getElementById('confirmModalTitle').textContent = t[titleKey] || t.sureTitle;
+  document.getElementById('confirmModalText').textContent = t[textKey];
+  document.getElementById('btnConfirmYes').textContent = t.yes;
+  document.getElementById('btnConfirmNo').textContent = t.no;
+  
+  document.getElementById('chatPanel').style.display = 'none';
+  document.getElementById('confirmModal').style.display = 'block';
+  
+  document.getElementById('btnConfirmYes').onclick = () => {
+    document.getElementById('confirmModal').style.display = 'none';
+    onYes();
+  };
+  document.getElementById('btnConfirmNo').onclick = () => {
+    document.getElementById('confirmModal').style.display = 'none';
+    document.getElementById('chatPanel').style.display = 'block';
+  };
+}
+
+document.getElementById('btnDeleteFriend').onclick = () => {
+  if(!activeChatFriend) return;
+  const target = activeChatFriend;
+  showConfirmModal('sureTitle', 'confirmDelete', () => {
+    friendsList = friendsList.filter(f => f !== target);
+    delete chatMessages[target];
+    saveEconomy();
+    triggerBlockNotification(userAccount ? userAccount.username : 'Usuario');
+    updateFriendsPanel();
+    document.getElementById('friendsPanel').style.display = 'block';
+  });
+};
+
+document.getElementById('btnBlockFriend').onclick = () => {
+  if(!activeChatFriend) return;
+  const target = activeChatFriend;
+  showConfirmModal('sureTitle', 'confirmBlock', () => {
+    if(!blockedFriends.includes(target)) blockedFriends.push(target);
+    friendsList = friendsList.filter(f => f !== target);
+    saveEconomy();
+    triggerBlockNotification(userAccount ? userAccount.username : 'Usuario');
+    updateFriendsPanel();
+    document.getElementById('friendsPanel').style.display = 'block';
+  });
+};
+
+
+const chkN = document.getElementById('chkNotifs');
+const chkM = document.getElementById('chkMessages');
+const chkMute = document.getElementById('chkMuteMessages');
+
+chkN.checked = friendsSettings.notifs;
+chkM.checked = friendsSettings.messages;
+chkMute.checked = friendsSettings.mute;
+
+chkN.onchange = () => { friendsSettings.notifs = chkN.checked; saveEconomy(); };
+chkM.onchange = () => { friendsSettings.messages = chkM.checked; saveEconomy(); };
+chkMute.onchange = () => { friendsSettings.mute = chkMute.checked; saveEconomy(); };
+
+function startGameFromMenu(e){
+  initAudio();
+  startBgMusic();
+  if(e){ e.preventDefault(); e.stopPropagation(); }
+  const start=document.getElementById('start');
+  if(!start || running) return;
+  start.style.display='none';
+  start.style.pointerEvents='none';
+  reset();
+  running=true;
+  paused=false;
+  mFire.classList.add('active');
+  mSprint.classList.add('active');
+  last=performance.now();
+  requestAnimationFrame(loop);
+}
+
+const playButton=document.getElementById('play');
+if(playButton){
+  playButton.type='button';
+  playButton.addEventListener('click',startGameFromMenu);
+  playButton.addEventListener('touchend',startGameFromMenu,{passive:false});
+}
+document.getElementById('again').onclick=()=>{document.getElementById('gameover').style.display='none';reset();running=true;paused=false;mFire.classList.add('active');mSprint.classList.add('active');last=performance.now();requestAnimationFrame(loop)};
+
+function burst(x,y,n=10,col='#c000ff'){
+ for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=Math.random()*100+30;
+ particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.5+Math.random()*.5,col});
+ }
+}
+function loop(t){
+ if(!running)return;
+ if(!paused){
+   const dt=Math.min((t-last)/1000,.033);
+   update(dt);
+   draw();
+   last=t;
+ }else{
+   draw();
+ }
+ requestAnimationFrame(loop);
+}
+
+function killEnemy(en){
+ score+=250;
+ if(en.type === 'white_tiny') {
+   addGems(5, en.x, en.y);
+   addCoins(3, en.x, en.y);
+ } else {
+   addCoins(1, en.x, en.y);
+   if(en.type === 'blue') addGems(5, en.x, en.y);
+   else if(en.type === 'giant_purple') addGems(20, en.x, en.y);
+   else if(en.type === 'ultra_red') addGems(50, en.x, en.y);
+   else if(en.type === 'boss_green') addGems(150, en.x, en.y);
+ }
+ levelKills++;
+}
+
+function update(dt){
+ let dx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);
+ let dy=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0);
+ if(touchDX||touchDY){dx=touchDX;dy=touchDY}
+ 
+ let speedMult = getSpeedMult(activeSpeed);
+ const isMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+ if (isMobile) {
+   if (mobileSprintActive) speedMult *= 1.4;
+ } else {
+   speedMult *= 1.2;
+ }
+
+ if(dx||dy){let l=Math.hypot(dx,dy);dx/=l;dy/=l;player.vx+=dx*1350*speedMult*dt;player.vy+=dy*1350*speedMult*dt}
+ player.vx*=Math.pow(.001,dt);player.vy*=Math.pow(.001,dt);
+ const maxSp = 620 * speedMult;
+ const sp=Math.hypot(player.vx,player.vy); if(sp>maxSp){player.vx*=maxSp/sp;player.vy*=maxSp/sp}
+ player.x+=player.vx*dt;player.y+=player.vy*dt;
+ player.x=Math.max(20,Math.min(W-20,player.x));player.y=Math.max(70,Math.min(H-20,player.y));
+
+ spawn+=dt;
+ let spawnDelay=Math.max(.18,1.35-level*.045);
+ if(spawn>spawnDelay){
+   spawn=0;
+   spawnEnemy();
+   if(level >= 7) spawnEnemy();
+   if(level % 10 === 7) { spawnEnemy(); spawnEnemy(); spawnEnemy(); }
+ }
+ 
+ enemies.forEach(e=>{
+   const a=Math.atan2(player.y-e.y,player.x-e.x);
+   e.x+=Math.cos(a)*e.s*dt;e.y+=Math.sin(a)*e.s*dt;e.ang+=dt*2;
+   if(Math.hypot(player.x-e.x,player.y-e.y)<player.r+e.r){
+      energy-=28*dt; burst(player.x,player.y,2,'#ff1744');
+   }
+ });
+ orbs.forEach((o,i)=>{
+   o.p+=dt*4;
+   if(Math.hypot(player.x-o.x,player.y-o.y)<player.r+o.r+5){
+     score+=100;addCoins(2,o.x,o.y);energy=Math.min(100,energy+18);
+     playSynthSound('orb');
+     burst(o.x,o.y,14,'#00eaff');orbs.splice(i,1);orb();
+   }
+ });
+ bombs.forEach((b,i)=>{
+ b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;b.rot+=dt*14;
+ let hit=false;
+ for(let j=enemies.length-1;j>=0;j--){
+  const e=enemies[j];
+  if(Math.hypot(b.x-e.x,b.y-e.y)<b.r+e.r+8){
+   explode(b.x,b.y,b.type);
+   e.hp--;
+   if(e.hp<=0){
+     killEnemy(e);
+     enemies.splice(j,1);
+   } else {
+     burst(e.x,e.y,5,e.color);
+   }
+   hit=true;break;
+  }
+ }
+ if(hit||b.life<=0||b.x<-80||b.x>W+80||b.y<-80||b.y>H+80)bombs.splice(i,1);
+});
+explosions.forEach(e=>{e.life-=dt;e.r+=dt*230;
+ for(let j=enemies.length-1;j>=0;j--){
+  const en=enemies[j];
+  if(Math.hypot(e.x-en.x,e.y-en.y)<e.r+en.r){
+    en.hp--;
+    if(en.hp<=0){
+      killEnemy(en);
+      enemies.splice(j,1);
+    } else {
+      burst(en.x,en.y,3,en.color);
+    }
+  }
+ }
+});
+explosions=explosions.filter(e=>e.life>0);
+if(levelKills>=levelTarget){
+ level++;levelKills=0;levelTarget*=2;addCoins(10);
+ if(level === 50) spawnEnemy(true);
+ else { for(let i=0;i<level;i++) spawnEnemy(); }
+ showLevel();
+}
+particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;p.life-=dt});
+ particles=particles.filter(p=>p.life>0);
+ score+=Math.floor(dt*3);
+ document.getElementById('score').textContent=score;
+ document.getElementById('energy').style.width=Math.max(0,energy)+'%';
+ if(energy<=0){running=false;document.getElementById('final').textContent=score;document.getElementById('gameover').style.display='flex'}
+}
+
+function getShipColor(skinName) {
+  if (skinName === 'multicolor') {
+    const hue = (Date.now() / 8) % 360;
+    return `hsl(${hue}, 100%, 50%)`;
+  }
+  switch(skinName) {
+    case 'azul': return '#00eaff';
+    case 'rojo': return '#ff0055';
+    case 'verde': return '#00ff66';
+    case 'amarillo': return '#ffe600';
+    default: return '#c800ff';
+  }
+}
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ const g=ctx.createRadialGradient(W/2,H/2,20,W/2,H/2,Math.max(W,H)*.75);
+ g.addColorStop(0,'#190b28');g.addColorStop(.55,'#080612');g.addColorStop(1,'#010106');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#7a00aa18';ctx.lineWidth=1;
+ const grid=55, ox=(Date.now()/40)%grid;
+ for(let x=-grid+ox;x<W+grid;x+=grid){ctx.beginPath();ctx.moveTo(x,70);ctx.lineTo(x,H);ctx.stroke()}
+ for(let y=80;y<H;y+=grid){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ stars.forEach(s=>{ctx.fillStyle='#ffffff'+Math.floor(25+s.z*30).toString(16);ctx.fillRect(s.x,s.y,s.z,s.z)});
+ orbs.forEach(o=>{
+   ctx.beginPath();ctx.arc(o.x,o.y,o.r+Math.sin(o.p)*3,0,Math.PI*2);ctx.fillStyle='#00eaff';ctx.shadowBlur=25;ctx.shadowColor='#00eaff';ctx.fill();ctx.shadowBlur=0;
+ });
+ bombs.forEach(b=>{
+  const isPlasma = b.type==='plasma'; const isVacio = b.type==='vacio'; const isLegendary = b.type==='legendaria'; const isRare = b.type==='rara';
+  const col = isPlasma?'#00eaff':isVacio?'#ff0033':isLegendary?'#ffff00':isRare?'#00ff66':'#ff7a00';
+  ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.rot);ctx.shadowBlur=24;ctx.shadowColor=col;
+  ctx.fillStyle='#111';ctx.beginPath();ctx.arc(0,0,b.r,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#ffe600';ctx.fillRect(-2,-b.r-7,4,6);ctx.restore();
+ });
+ explosions.forEach(e=>{
+  const isPlasma = e.type==='plasma'; const isVacio = e.type==='vacio'; const isLegendary = e.type==='legendaria'; const isRare = e.type==='rara';
+  const col = isPlasma?'#00eaff':isVacio?'#ff0033':isLegendary?'#ffff00':isRare?'#00ff66':'#ff7a00';
+  ctx.save();ctx.globalAlpha=Math.max(0,e.life/.55);ctx.shadowBlur=35;ctx.shadowColor=col;
+  ctx.strokeStyle=col;ctx.lineWidth=7;ctx.beginPath();ctx.arc(e.x,e.y,Math.min(e.r,e.radius||e.r),0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='#ffe600';ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,e.r*.55,0,Math.PI*2);ctx.stroke();ctx.restore();
+ });
+ enemies.forEach(e=>{
+   ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.ang);
+   ctx.shadowBlur=20;ctx.shadowColor=e.color;ctx.fillStyle=e.color;
+   ctx.beginPath();for(let i=0;i<8;i++){let a=i*Math.PI/4;let r=i%2?e.r*.55:e.r;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();
+   ctx.fillStyle='#17000a';ctx.beginPath();ctx.arc(0,0,4,0,Math.PI*2);ctx.fill();
+   if(e.maxHp>1){
+     ctx.restore();ctx.save();ctx.translate(e.x,e.y-e.r-8);
+     let barW = Math.max(30, e.r * 1.2);
+     ctx.fillStyle='#ff0000';ctx.fillRect(-barW/2,0,barW,5);
+     ctx.fillStyle='#00ff00';ctx.fillRect(-barW/2,0,barW*(e.hp/e.maxHp),5);
+   }
+   ctx.restore();
+ });
+ const shipColor = getShipColor(activeSkin);
+ ctx.save();ctx.translate(player.x,player.y);ctx.rotate(Math.atan2(player.vy,player.vx)+Math.PI/2);
+ ctx.shadowBlur=30;ctx.shadowColor=shipColor;ctx.fillStyle=shipColor;
+ ctx.beginPath();ctx.moveTo(0,-19);ctx.lineTo(14,15);ctx.lineTo(0,9);ctx.lineTo(-14,15);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-4,3,0,Math.PI*2);ctx.fill();ctx.restore();
+ particles.forEach(p=>{ctx.globalAlpha=p.life;ctx.fillStyle=p.col;ctx.fillRect(p.x,p.y,3,3)});ctx.globalAlpha=1;
+}
+
+function finishIntro(){
+  const intro=document.getElementById('introScreen');
+  if(!intro || intro.dataset.done)return;
+  intro.dataset.done='1';
+  intro.classList.add('hide');
+  setTimeout(()=>{
+    intro.style.display='none';
+    const start=document.getElementById('start');
+    if(start){
+      start.style.display='flex';
+      start.style.visibility='visible';
+      start.style.pointerEvents='auto';
+    }
+  },800);
+}
+setTimeout(finishIntro,5900);
+document.getElementById('introScreen').addEventListener('click',finishIntro);
+
+
+let currentTab = 'bombs';
+function openShop(tab = 'bombs'){
+  currentTab = tab;
+  document.getElementById('shopOverlay').classList.add('open');
+  updateCoins();
+  renderShop();
+}
+
+document.getElementById('tabBombs').onclick = () => { currentTab = 'bombs'; renderShop(); };
+document.getElementById('tabSkins').onclick = () => { currentTab = 'skins'; renderShop(); };
+document.getElementById('tabSpeed').onclick = () => { currentTab = 'speed'; renderShop(); };
+
+document.getElementById('shopButton').onclick = () => {
+  document.getElementById('pauseMenu').style.display='none';
+  openShop('bombs');
+};
+
+document.getElementById('shopClose').onclick = () => {
+  document.getElementById('shopOverlay').classList.remove('open');
+  if(paused) document.getElementById('pauseMenu').style.display='flex';
+};
+
+const shopData = {
+  bombs: [
+    { id: 'naranja', price: 0, currency: 'coins', class: 'common', icon: '💣' },
+    { id: 'vacio', price: 300, currency: 'gems', class: 'vacio', icon: '🔴' },
+    { id: 'rara', price: 150, currency: 'coins', class: 'common', icon: '🟢' },
+    { id: 'legendaria', price: 400, currency: 'coins', class: 'legendary', icon: '🟡' },
+    { id: 'plasma', price: 100, currency: 'gems', class: 'plasma', icon: '🔵' }
+  ],
+  skins: [
+    { id: 'morado', price: 0, currency: 'coins', class: 'common', icon: '🟣' },
+    { id: 'multicolor', price: 250, currency: 'gems', class: 'multicolor', icon: '🌈' },
+    { id: 'amarillo', price: 100, currency: 'coins', class: 'common', icon: '🟡' },
+    { id: 'azul', price: 200, currency: 'coins', class: 'common', icon: '🔵' },
+    { id: 'verde', price: 300, currency: 'coins', class: 'common', icon: '🟢' },
+    { id: 'rojo', price: 50, currency: 'gems', class: 'gem', icon: '🔴' }
+  ],
+  speed: [
+    { id: 'morada', price: 0, currency: 'coins', class: 'common', icon: '🟣' },
+    { id: 'roja', price: 500, currency: 'gems', class: 'gem', icon: '⚡' },
+    { id: 'rosa', price: 120, currency: 'coins', class: 'common', icon: '🌸' },
+    { id: 'azul', price: 250, currency: 'coins', class: 'common', icon: '🔵' },
+    { id: 'naranja', price: 450, currency: 'coins', class: 'common', icon: '🟠' },
+    { id: 'verde', price: 80, currency: 'gems', class: 'gem', icon: '🟢' }
+  ]
+};
+
+let pendingPurchase = null;
+
+function renderShop(){
+  const grid = document.getElementById('shopGrid');
+  grid.innerHTML = '';
+  const t = translations[currentLang] || translations["ESPAÑOL"];
+  const list = shopData[currentTab] || [];
+
+  document.querySelectorAll('.shopTabs button').forEach(b=>b.classList.remove('active'));
+  if(currentTab === 'bombs') document.getElementById('tabBombs').classList.add('active');
+  if(currentTab === 'skins') document.getElementById('tabSkins').classList.add('active');
+  if(currentTab === 'speed') document.getElementById('tabSpeed').classList.add('active');
+
+  list.forEach(item => {
+    let isOwned = false;
+    let isActive = false;
+    let info = { name: item.id, desc: '' };
+
+    if(currentTab === 'bombs') {
+      isOwned = ownedBombs.includes(item.id);
+      isActive = (activeBomb === item.id);
+      info = t.bombs[item.id] || info;
+    } else if(currentTab === 'skins') {
+      isOwned = ownedSkins.includes(item.id);
+      isActive = (activeSkin === item.id);
+      info = t.skins[item.id] || info;
+    } else if(currentTab === 'speed') {
+      isOwned = ownedSpeeds.includes(item.id);
+      isActive = (activeSpeed === item.id);
+      info = t.speeds[item.id] || info;
+    }
+
+    const card = document.createElement('div');
+    card.className = 'shopCard';
+
+    const curSymbol = item.currency === 'gems' ? '💎' : '🪙';
+
+    let actionBtnHTML = '';
+    if(isActive) {
+      actionBtnHTML = `<button class="shopEquip equipped" disabled>${t.equipped}</button>`;
+    } else if(isOwned) {
+      actionBtnHTML = `<button class="shopEquip unequipped" onclick="equipItem('${currentTab}', '${item.id}')">${t.equip}</button>`;
+    } else {
+      actionBtnHTML = `<button class="shopBuy ${item.class}" onclick="promptBuy('${currentTab}', '${item.id}', ${item.price}, '${item.currency}')">${t.buy} (${item.price} ${curSymbol})</button>`;
+    }
+
+    card.innerHTML = `
+      <div class="shopIcon">${item.icon}</div>
+      <h3>${info.name}</h3>
+      <p>${info.desc}</p>
+      ${actionBtnHTML}
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function equipItem(category, id){
+  if(category === 'bombs') activeBomb = id;
+  if(category === 'skins') activeSkin = id;
+  if(category === 'speed') activeSpeed = id;
+  saveEconomy();
+  renderShop();
+}
+
+function promptBuy(category, id, price, currency){
+  pendingPurchase = { category, id, price, currency };
+  const t = translations[currentLang] || translations["ESPAÑOL"];
+  const curSymbol = currency === 'gems' ? '💎' : '🪙';
+  document.getElementById('confirmDesc').textContent = `${t.confirmText} (${price} ${curSymbol})`;
+  document.getElementById('purchaseConfirm').classList.add('open');
+}
+
+document.getElementById('confirmCancel') && (document.getElementById('confirmCancel').onclick = () => {
+  document.getElementById('purchaseConfirm').classList.remove('open');
+  pendingPurchase = null;
+});
+
+document.getElementById('confirmNo').onclick = () => {
+  document.getElementById('purchaseConfirm').classList.remove('open');
+  pendingPurchase = null;
+};
+
+document.getElementById('confirmYes').onclick = () => {
+  if(!pendingPurchase) return;
+  const { category, id, price, currency } = pendingPurchase;
+  
+  if(currency === 'coins' && coins < price) {
+    alert((translations[currentLang]||translations['ESPAÑOL']).notEnoughCoins || '¡No tienes suficientes monedas!');
+  } else if(currency === 'gems' && gems < price) {
+    alert((translations[currentLang]||translations['ESPAÑOL']).notEnoughGems || '¡No tienes suficientes gemas!');
+  } else {
+    if(currency === 'coins') coins -= price;
+    if(currency === 'gems') gems -= price;
+
+    if(category === 'bombs') { ownedBombs.push(id); activeBomb = id; }
+    if(category === 'skins') { ownedSkins.push(id); activeSkin = id; }
+    if(category === 'speed') { ownedSpeeds.push(id); activeSpeed = id; }
+
+    saveEconomy();
+    updateCoins();
+    renderShop();
+  }
+  
+  document.getElementById('purchaseConfirm').classList.remove('open');
+  pendingPurchase = null;
+};
+
+
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBtn').classList.add('show');
+});
+
+document.getElementById('installBtn').addEventListener('click', () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then((choiceResult) => {
+      if (choiceResult.outcome === 'accepted') {
+        document.getElementById('installBtn').classList.remove('show');
+      }
+      deferredPrompt = null;
+    });
+  }
+});
+
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+const isStandalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+if (isIOS && !isStandalone) {
+  document.getElementById('iosInstallTip').classList.add('show');
+}
+document.getElementById('iosInstallClose').onclick = () => {
+  document.getElementById('iosInstallTip').classList.remove('show');
+};
+
+
+if(userAccount){
+  const legacyKey=normalizeAccountName(userAccount.username);
+  if(!voidstrikeAccounts[legacyKey]){
+    userAccount.coins=coins; userAccount.gems=gems; userAccount.record=userRecord;
+    userAccount.ownedSkins=ownedSkins; userAccount.activeSkin=activeSkin;
+    userAccount.ownedBombs=ownedBombs; userAccount.activeBomb=activeBomb;
+    userAccount.ownedSpeeds=ownedSpeeds; userAccount.activeSpeed=activeSpeed;
+    userAccount.discoveredRivals=discoveredRivals; userAccount.friendsSettings=friendsSettings;
+    userAccount.friends=friendsList; userAccount.blocked=blockedFriends; userAccount.hiddenDMs=hiddenDMs; userAccount.chats=chatMessages;
+    userAccount.nameChangeCount=nameChangeCount;
+    voidstrikeAccounts[legacyKey]=JSON.parse(JSON.stringify(userAccount));
+    localStorage.setItem('voidstrikeAccounts',JSON.stringify(voidstrikeAccounts));
+  }
+}
+
+setLanguage(currentLang);
+updateCoins();
+updateUserTopHud();
+</script>
+
+<script>
+// Deshabilitar clic derecho (menú contextual)
+document.addEventListener('contextmenu', function(e){
+  e.preventDefault();
+  return false;
+});
+
+// Deshabilitar arrastre de imágenes/elementos (otra vía para "guardar como")
+document.addEventListener('dragstart', function(e){
+  e.preventDefault();
+  return false;
+});
+
+// Refuerzo por si algún navegador ignora el CSS user-select
+document.addEventListener('selectstart', function(e){
+  const tag = e.target.tagName;
+  if(tag === 'INPUT' || tag === 'TEXTAREA') return true;
+  e.preventDefault();
+  return false;
+});
+
+// Bloquear atajos de teclado que abren código fuente / DevTools
+document.addEventListener('keydown', function(e){
+  const k = e.key ? e.key.toUpperCase() : '';
+  // F12
+  if(e.keyCode === 123 || k === 'F12'){ e.preventDefault(); return false; }
+  // Ctrl+U (ver código fuente)
+  if(e.ctrlKey && !e.shiftKey && !e.altKey && k === 'U'){ e.preventDefault(); return false; }
+  // Ctrl+S (guardar página)
+  if(e.ctrlKey && !e.shiftKey && !e.altKey && k === 'S'){ e.preventDefault(); return false; }
+  // Ctrl+Shift+I / J / C (DevTools, consola, inspector de elementos)
+  if(e.ctrlKey && e.shiftKey && (k === 'I' || k === 'J' || k === 'C')){ e.preventDefault(); return false; }
+  // Cmd+Opt+I / J / C (macOS)
+  if(e.metaKey && e.altKey && (k === 'I' || k === 'J' || k === 'C')){ e.preventDefault(); return false; }
+});
+
+// Deteccion básica de apertura de DevTools por diferencia de tamaño de ventana
+(function(){
+  const threshold = 160;
+  let warned = false;
+  function checkDevTools(){
+    const widthDiff = window.outerWidth - window.innerWidth > threshold;
+    const heightDiff = window.outerHeight - window.innerHeight > threshold;
+    if((widthDiff || heightDiff) && !warned){
+      warned = true;
+      document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;background:#05040a;color:#fff;font-family:Arial,sans-serif;text-align:center;padding:20px;letter-spacing:2px;">Cierra las herramientas de desarrollador para continuar jugando.</div>';
+    } else if(!widthDiff && !heightDiff){
+      warned = false;
+    }
+  }
+  setInterval(checkDevTools, 1000);
+})();
+</script>
+</body>
+</html>
